@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="theme-color" content="#090d17">
+  <meta name="description" content="Private browser workspace for Decepticon security intake.">
+  <title>Decepticon — Private Workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="login-view" class="login-shell">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">D</div>
+        <div>
+          <div class="brand-name">DECEPTICON</div>
+          <div class="brand-caption">PRIVATE WORKSPACE</div>
+        </div>
+      </div>
+      <div class="eyebrow"><span class="status-dot"></span> PRIVATE ACCESS</div>
+      <h1 id="login-title">Your security workspace.</h1>
+      <p class="muted">Sign in to open your private Decepticon chat. Your access password is checked by the server and is never stored in the browser.</p>
+      <form id="login-form">
+        <label for="login-password">Access password</label>
+        <div class="password-wrap">
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required minlength="1" placeholder="Enter your access password">
+          <button id="toggle-password" class="input-action" type="button" aria-label="Show password">Show</button>
+        </div>
+        <button class="primary-button full-button" type="submit">
+          <span>Unlock workspace</span><span aria-hidden="true">↗</span>
+        </button>
+        <p id="login-error" class="form-error" role="alert"></p>
+      </form>
+      <div class="login-foot"><span class="lock-symbol" aria-hidden="true">▣</span> Encrypted session cookie · Private sign-in</div>
+    </section>
+    <div class="login-aside">DECEPTICON / PERSONAL SECURITY CONSOLE</div>
+  </main>
+
+  <main id="workspace" class="workspace hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-lockup compact">
+          <div class="brand-mark" aria-hidden="true">D</div>
+          <div>
+            <div class="brand-name">DECEPTICON</div>
+            <div class="brand-caption">PERSONAL CONSOLE</div>
+          </div>
+        </div>
+        <button id="new-chat" class="new-chat-button" type="button"><span aria-hidden="true">＋</span> New conversation</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">WORKSPACE</div>
+        <div class="nav-item active"><span class="nav-icon" aria-hidden="true">◈</span><span>Decepticon chat</span><span class="nav-indicator"></span></div>
+        <div class="nav-item muted-nav"><span class="nav-icon" aria-hidden="true">⌁</span><span>Security reports</span><span class="coming-soon">NOT CONNECTED</span></div>
+      </div>
+
+      <div class="sidebar-note">
+        <div class="note-icon" aria-hidden="true">i</div>
+        <div>
+          <strong>Intake mode</strong>
+          <p>This chat is connected to Decepticon's no-execution intake assistant. It cannot run scans or commands.</p>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="profile-line">
+          <div class="profile-avatar">D</div>
+          <div class="profile-copy"><strong>Private session</strong><span>Owner access</span></div>
+          <button id="logout" class="icon-button" type="button" aria-label="Sign out" title="Sign out">↪</button>
+        </div>
+        <div class="sidebar-legal">PRIVATE INSTANCE <span>•</span> SESSION-BASED ACCESS</div>
+      </div>
+    </aside>
+
+    <section class="main-panel">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <div class="brand-mark small-mark" aria-hidden="true">D</div>
+          <span>DECEPTICON</span>
+        </div>
+        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-sep">/</span><strong>Chat</strong></div>
+        <div class="topbar-right">
+          <div id="connection-pill" class="connection-pill state-checking"><span class="status-dot"></span><span id="connection-label">Checking server</span></div>
+          <button id="refresh-status" class="icon-button refresh-button" type="button" aria-label="Refresh connection status" title="Refresh status">⟳</button>
+        </div>
+      </header>
+
+      <div class="chat-scroll" id="chat-scroll">
+        <div class="chat-inner">
+          <section class="welcome-block" id="welcome-block">
+            <div class="welcome-icon" aria-hidden="true"><span>◈</span><i></i></div>
+            <div class="eyebrow">PRIVATE SECURITY WORKSPACE</div>
+            <h1>Think clearly.<br><span>Secure deliberately.</span></h1>
+            <p class="welcome-copy">A direct conversation with Decepticon's intake assistant, through your own private web workspace.</p>
+            <div class="welcome-tags"><span>DECEPTICON ENGINE</span><span>SERVER-SIDE CONNECTION</span><span>PRIVATE SESSION</span></div>
+          </section>
+
+          <section id="setup-notice" class="setup-notice hidden" aria-live="polite">
+            <div class="setup-header"><span class="setup-symbol">!</span><div><strong id="setup-title">Decepticon server not connected</strong><span id="setup-state">Connection required</span></div></div>
+            <p id="setup-message">The website is ready. Connect a running Decepticon server to begin chatting.</p>
+            <div class="setup-instructions">
+              <div class="setup-step"><span>01</span><div><strong>Run Decepticon</strong><p>Provision the official Decepticon stack on a computer or server with Docker Compose and a configured model provider.</p></div></div>
+              <div class="setup-step"><span>02</span><div><strong>Set server environment</strong><p>Use an HTTPS endpoint and the Decepticon Quantum server token. The server must advertise <code>decepticon_intake</code>.</p></div></div>
+              <div class="setup-step"><span>03</span><div><strong>Connect privately</strong><p>Add <code>DECEPTICON_SERVER_URL</code> and <code>DECEPTICON_SERVER_TOKEN</code> as server-side Vercel environment variables. Never add the token to website code.</p></div></div>
+            </div>
+            <a class="text-link" href="https://github.com/BitterSecurity/Decepticon" target="_blank" rel="noopener noreferrer">Official Decepticon repository ↗</a>
+          </section>
+
+          <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
+          <div id="stream-status" class="stream-status hidden" aria-live="polite"><span class="typing-dots"><i></i><i></i><i></i></span><span>Decepticon is responding</span></div>
+        </div>
+      </div>
+
+      <footer class="composer-area">
+        <div class="mode-warning"><span aria-hidden="true">◉</span> INTAKE CHAT ONLY <span class="warning-divider">·</span> NO SCANNING OR COMMAND EXECUTION</div>
+        <form id="chat-form" class="composer">
+          <textarea id="message-input" rows="1" maxlength="8000" placeholder="Connect Decepticon to start a conversation…" aria-label="Message Decepticon" disabled></textarea>
+          <div class="composer-bottom">
+            <div class="composer-hint"><span>Enter</span> to send <span class="hint-divider">·</span> Shift + Enter for a new line <span class="char-count" id="char-count">0 / 8000</span></div>
+            <button id="send-button" class="send-button" type="submit" disabled><span>Send</span><span aria-hidden="true">↑</span></button>
+          </div>
+        </form>
+        <p class="footer-disclaimer">Use only with systems and data you own or are explicitly authorized to assess. This initial interface is limited to intake and planning conversation.</p>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>
