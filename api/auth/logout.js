@@ -1,4 +1,4 @@
-const { json, sameOrigin, clearSession } = require("../../../lib/security.js");
+const { json, sameOrigin, clearSession } = require("../../lib/security.js");
 
 module.exports = function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { ok: false, error: "Method not allowed." });
