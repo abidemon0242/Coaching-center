@@ -332,7 +332,7 @@
         persist();
       }
       await consumeSSE(response);
-      const answer = assistantNode.bubble.textContent.trim();
+      let answer = assistantNode.bubble.textContent.trim();
       if (!answer) {
         answer = "Decepticon completed the stream without a text response. Refresh the connection status or inspect the Decepticon server logs.";
         assistantNode.bubble.textContent = answer;
