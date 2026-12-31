@@ -102,7 +102,7 @@
             <div class="welcome-icon" aria-hidden="true"><span>◈</span><i></i></div>
             <div class="eyebrow">DEFENSIVE SECURITY WORKSPACE</div>
             <h1>Inspect the material.<br><span>Understand the risk.</span></h1>
-            <p class="welcome-copy">Review code, configuration, or logs that you own or are authorized to handle. Analysis is pattern-based and stays in this browser.</p>
+            <p class="welcome-copy">Review code, configuration, or logs that you own or are authorized to handle. Local pattern-based analysis stays in this browser. AI sharing requires separate permission.</p>
             <div class="welcome-tags"><span>LOCAL ANALYSIS</span><span>REMEDIATION GUIDANCE</span><span>NO EXECUTION</span></div>
           </section>
 
@@ -147,8 +147,10 @@
               <label><input id="task-read-source" type="checkbox" checked><span><strong>Read material I provide</strong><small>Required to inspect the text or selected file.</small></span></label>
               <label><input id="task-local-analysis" type="checkbox" checked><span><strong>Run local defensive analysis</strong><small>Required to run the built-in checks in this browser.</small></span></label>
               <label><input id="task-report" type="checkbox" checked><span><strong>Prepare and export a report</strong><small>Optional: enable report copy and Markdown download.</small></span></label>
-              <label><input id="task-ai-chat" type="checkbox"><span><strong>Send messages to the AI provider</strong><small>Required for conversational AI. Your prompts leave this website and are processed by the configured provider.</small></span></label>
-              <label><input id="task-ai-context" type="checkbox"><span><strong>Share current review text with AI</strong><small>Optional. Sends up to 4,000 characters of your current review text to the provider.</small></span></label>
+              <div id="ai-task-permissions" class="ai-task-permissions hidden">
+                <label><input id="task-ai-chat" type="checkbox"><span><strong>Send messages to the AI provider</strong><small>Required for conversational AI. Your prompts leave this website and are processed by the configured provider.</small></span></label>
+                <label><input id="task-ai-context" type="checkbox"><span><strong>Share current review text with AI</strong><small>Optional. Sends up to 4,000 characters of your current review text to the provider.</small></span></label>
+              </div>
             </div>
             <div class="permission-actions"><button id="task-permission-cancel" class="secondary-button" type="button">Cancel task</button><button id="task-permission-continue" class="primary-button analyze-button" type="button">Continue with selected permissions</button></div>
           </section>
