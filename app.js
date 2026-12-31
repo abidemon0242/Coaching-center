@@ -490,6 +490,8 @@
       lastReport = window.SecurityReview.analyze(sourceInput.value);
       lastMarkdown = permissions.report ? window.SecurityReview.toMarkdown(lastReport) : "";
       renderReport(lastReport);
+      $("copy-report").disabled = !permissions.report;
+      $("download-report").disabled = !permissions.report;
       reviewMessage.textContent = permissions.report ? "Review completed locally. The source text was not uploaded or saved." : "Review completed locally. Report export was not permitted, so export controls remain disabled.";
       reviewMessage.className = "review-message success";
     } catch (error) {
