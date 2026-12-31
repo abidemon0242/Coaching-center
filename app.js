@@ -74,6 +74,7 @@
 
   function openTaskPermissionReview() {
     pendingTaskAction = "review";
+    $("ai-task-permissions").classList.add("hidden");
     const defaults = loadPermissionDefaults();
     if (defaults.autopilot) {
       activePermissions = { ...defaults };
@@ -210,6 +211,7 @@
       return;
     }
     pendingTaskAction = "ai";
+    $("ai-task-permissions").classList.remove("hidden");
     $("task-read-source").checked = defaults.readSource;
     $("task-local-analysis").checked = defaults.localAnalysis;
     $("task-report").checked = defaults.report;
@@ -527,6 +529,7 @@
   $("task-permission-cancel").addEventListener("click", () => {
     pendingAIMessage = "";
     $("task-permission-panel").classList.add("hidden");
+    $("ai-task-permissions").classList.add("hidden");
     reviewMessage.textContent = "Task cancelled before processing.";
     reviewMessage.className = "review-message";
   });
