@@ -55,7 +55,7 @@
       <div class="sidebar-section">
         <div class="section-label">WORKSPACE</div>
         <div class="nav-item active"><span class="nav-icon" aria-hidden="true">◈</span><span>Local review</span><span class="nav-indicator"></span></div>
-        <div class="nav-item muted-nav"><span class="nav-icon" aria-hidden="true">✓</span><span>Hardening guide</span></div>
+        <a class="nav-item muted-nav" href="#coverage"><span class="nav-icon" aria-hidden="true">✓</span><span>Review coverage</span></a>
       </div>
 
       <div class="sidebar-note safe-note">
@@ -151,7 +151,7 @@
             <div class="review-caveat">Pattern-based review only. Results can contain false positives or miss issues. No finding does not mean the material is secure. This is not a complete audit.</div>
           </section>
 
-          <section class="guide-card">
+          <section id="coverage" class="guide-card">
             <div class="section-label">DEFENSIVE REVIEW COVERAGE</div>
             <div class="guide-grid">
               <article><span>01</span><strong>Secret exposure</strong><p>Look for common key, token, and private-key patterns. Values are never displayed in the results.</p></article>
