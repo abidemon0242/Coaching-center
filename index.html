@@ -116,12 +116,12 @@
             </div>
             <div id="ai-source-access-request" class="source-access-request hidden">
               <strong>Additional permission requested</strong>
-              <p>To answer this follow-up using your current review material, I need permission to send up to 6,000 characters to the configured AI provider. If you decline, I will answer without that material.</p>
+              <p>To answer this follow-up using your current review material, I need permission to send up to 4,000 characters to the configured AI provider. If you decline, I will answer without that material.</p>
               <div class="permission-actions"><button id="ai-source-deny" class="secondary-button" type="button">Decline</button><button id="ai-source-allow" class="primary-button analyze-button" type="button">Allow for this task</button></div>
             </div>
             <label class="ai-context-toggle"><input id="ai-include-source" type="checkbox" disabled><span>Include current review text in my next AI message</span></label>
             <label class="sr-only" for="ai-chat-input">Message ShieldDesk AI</label>
-            <textarea id="ai-chat-input" class="ai-chat-input" maxlength="3000" rows="3" placeholder="Ask about secure coding, configuration, or a defensive finding…"></textarea>
+            <textarea id="ai-chat-input" class="ai-chat-input" maxlength="2000" rows="3" placeholder="Ask about secure coding, configuration, or a defensive finding…"></textarea>
             <div class="ai-chat-actions"><span id="ai-chat-hint">Your chat is kept in this page's memory only.</span><div><button id="ai-new-task" class="secondary-button" type="button">New task</button><button id="ai-send" class="primary-button analyze-button" type="button">Send message →</button></div></div>
             <p id="ai-chat-message" class="review-message" role="status"></p>
           </section>
@@ -148,7 +148,7 @@
               <label><input id="task-local-analysis" type="checkbox" checked><span><strong>Run local defensive analysis</strong><small>Required to run the built-in checks in this browser.</small></span></label>
               <label><input id="task-report" type="checkbox" checked><span><strong>Prepare and export a report</strong><small>Optional: enable report copy and Markdown download.</small></span></label>
               <label><input id="task-ai-chat" type="checkbox"><span><strong>Send messages to the AI provider</strong><small>Required for conversational AI. Your prompts leave this website and are processed by the configured provider.</small></span></label>
-              <label><input id="task-ai-context" type="checkbox"><span><strong>Share current review text with AI</strong><small>Optional. Sends up to 6,000 characters of your current review text to the provider.</small></span></label>
+              <label><input id="task-ai-context" type="checkbox"><span><strong>Share current review text with AI</strong><small>Optional. Sends up to 4,000 characters of your current review text to the provider.</small></span></label>
             </div>
             <div class="permission-actions"><button id="task-permission-cancel" class="secondary-button" type="button">Cancel task</button><button id="task-permission-continue" class="primary-button analyze-button" type="button">Continue with selected permissions</button></div>
           </section>
