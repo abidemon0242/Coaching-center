@@ -408,6 +408,14 @@
       sourceInput.value = "";
       reviewFile.value = "";
       selectedReviewFile = null;
+      aiTaskActive = false;
+      aiConversation = [];
+      aiSourcePermission = false;
+      pendingAIMessage = "";
+      $("ai-chat-transcript").replaceChildren();
+      $("ai-include-source").checked = false;
+      $("ai-include-source").disabled = true;
+      $("ai-source-access-request").classList.add("hidden");
       $("file-name").textContent = "No file selected";
       reviewMessage.textContent = "";
       reviewMessage.className = "review-message";
