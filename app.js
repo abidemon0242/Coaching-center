@@ -30,12 +30,6 @@
   let aiConversation = [];
   let aiSourcePermission = false;
   let aiProviderConfigured = false;
-  let pendingTaskAction = "review";
-  let pendingAIMessage = "";
-  let aiTaskActive = false;
-  let aiConversation = [];
-  let aiSourcePermission = false;
-  let aiProviderConfigured = false;
 
   function loadPermissionDefaults() {
     try {
