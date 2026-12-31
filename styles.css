@@ -98,3 +98,25 @@
 .permission-footnote{margin:13px 0 0;color:#a99b7c;font-size:9px;line-height:1.6}
 .permission-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:15px}
 @media(max-width:760px){.permission-actions{flex-wrap:wrap}.permission-actions button{flex:1}.topbar-right{gap:6px}.topbar-right .secondary-button{height:28px;padding:0 7px;font-size:8px}}
+
+/* Permission-gated conversational assistant */
+.ai-chat-card{scroll-margin-top:14px}
+.ai-chat-transcript{display:grid;gap:10px;max-height:420px;overflow:auto;margin:17px 0 12px;padding:12px;border:1px solid rgba(143,169,208,.14);border-radius:10px;background:#080f1b}
+.ai-message{max-width:92%;padding:10px 12px;border:1px solid rgba(143,169,208,.14);border-radius:9px;background:rgba(20,31,48,.84)}
+.ai-message strong{display:block;margin-bottom:5px;color:#91b8f2;font-size:9px}
+.ai-message p{margin:0;color:#c4d1e3;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.user-message{justify-self:end;background:rgba(39,67,105,.4);border-color:rgba(111,157,226,.2)}
+.user-message strong{color:#b6cbed}
+.ai-chat-input{display:block;width:100%;min-height:76px;resize:vertical;padding:11px 12px;border:1px solid rgba(143,169,208,.18);border-radius:8px;background:#080f1b;color:#dbe6f5;font:11px/1.6 inherit;outline:none}
+.ai-chat-input:focus{border-color:rgba(119,168,255,.55)}
+.ai-chat-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.ai-chat-actions>span{color:#71839c;font-size:9px;line-height:1.5}
+.ai-chat-actions>div{display:flex;gap:8px}
+.ai-context-toggle{display:flex;align-items:center;gap:8px;margin:10px 0;color:#8fa3bf;font-size:9px;cursor:pointer}
+.ai-context-toggle input{accent-color:#78a9ff}
+.ai-context-toggle input:disabled{opacity:.4}
+.ai-ready{border-color:rgba(87,199,162,.25);color:#8ddfc1}
+.source-access-request{margin:12px 0;padding:13px;border:1px solid rgba(206,174,91,.24);border-radius:9px;background:rgba(80,69,41,.1)}
+.source-access-request strong{color:#e0c98d;font-size:10px}
+.source-access-request p{margin:6px 0 0;color:#b8a985;font-size:9px;line-height:1.6}
+@media(max-width:760px){.ai-chat-actions{align-items:stretch;flex-direction:column}.ai-chat-actions>div{justify-content:flex-end}.ai-chat-actions>div button{flex:1}.ai-chat-transcript{max-height:340px}}
