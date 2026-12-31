@@ -202,11 +202,6 @@
     const defaults = loadPermissionDefaults();
     if (defaults.autopilot) {
       activePermissions = { ...defaults };
-      if (!activePermissions.aiChat) {
-        $("ai-chat-message").textContent = "Autopilot is enabled, but AI chat permission is disabled in Permission settings. Enable it or turn off Autopilot to choose permission for this task.";
-        $("ai-chat-message").className = "review-message error-text";
-        return;
-      }
       startAITask(activePermissions);
       return;
     }
