@@ -21,7 +21,7 @@ function validMessages(value) {
     ["user", "assistant"].includes(item.role) &&
     typeof item.content === "string" &&
     item.content.length > 0 &&
-    item.content.length <= 3000
+    item.content.length <= 2000
   );
 }
 
@@ -61,12 +61,12 @@ module.exports = async function handler(req, res) {
   }
 
   if (!input || !validMessages(input.messages)) {
-    return json(res, 400, { ok: false, error: "Provide between 1 and 10 valid chat messages, each no longer than 3,000 characters." });
+    return json(res, 400, { ok: false, error: "Provide between 1 and 10 valid chat messages, each no longer than 2,000 characters." });
   }
 
   const sourceContext = typeof input.sourceContext === "string" ? input.sourceContext : "";
-  if (sourceContext.length > 6000) {
-    return json(res, 400, { ok: false, error: "Attached review context exceeds the 6,000-character limit." });
+  if (sourceContext.length > 4000) {
+    return json(res, 400, { ok: false, error: "Attached review context exceeds the 4,000-character limit." });
   }
 
   const messages = [{ role: "system", content: SYSTEM_PROMPT }];
