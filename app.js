@@ -297,7 +297,7 @@
     $("ai-chat-message").className = "review-message";
     appendAIMessage("user", message);
     aiConversation.push({ role: "user", content: message });
-    aiConversation = aiConversation.slice(-4);
+    aiConversation = aiConversation.slice(-3);
     try {
       const { response, data } = await requestJson("/api/assistant/chat", {
         method: "POST",
@@ -309,7 +309,7 @@
         throw new Error(data && data.error ? data.error : "The AI request could not be completed.");
       }
       aiConversation.push({ role: "assistant", content: data.answer });
-      aiConversation = aiConversation.slice(-4);
+      aiConversation = aiConversation.slice(-3);
       appendAIMessage("assistant", data.answer);
       $("ai-chat-message").textContent = "Reply received. Conversation remains in this page's memory only.";
       $("ai-chat-message").className = "review-message success";
