@@ -14,8 +14,49 @@
   const findingList = $("finding-list");
   const inputCount = $("input-count");
 
+  const SESSION_CHECK_TIMEOUT_MS = 8000;
+  const LOGIN_TIMEOUT_MS = 12000;
+  const LOGOUT_TIMEOUT_MS = 4000;
+
   let lastReport = null;
   let lastMarkdown = "";
+
+  async function requestJson(url, options = {}, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal
+      });
+
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The sign-in service returned an invalid response.");
+      }
+
+      return { response, data };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      return await fetch(url, {
+        ...options,
+        signal: controller.signal
+      });
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
 
   function showLogin() {
     workspace.classList.add("hidden");
@@ -31,16 +72,23 @@
 
   async function checkSession() {
     try {
-      const response = await fetch("/api/auth/session", {
+      const { response, data } = await requestJson("/api/auth/session", {
         credentials: "same-origin",
-        cache: "no-store"
-      });
-      const data = await response.json();
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      }, SESSION_CHECK_TIMEOUT_MS);
+
+      if (!response.ok || !data || typeof data.authenticated !== "boolean") {
+        throw new Error("The sign-in service could not verify this session.");
+      }
+
       if (data.authenticated) showWorkspace();
       else showLogin();
-    } catch {
+    } catch (error) {
       showLogin();
-      loginError.textContent = "Could not reach the sign-in service. Refresh the page.";
+      loginError.textContent = error && error.name === "AbortError"
+        ? "The session check timed out. You can still try signing in."
+        : "Could not reach the sign-in service. You can retry signing in or refresh the page.";
     }
   }
 
@@ -54,32 +102,53 @@
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     loginError.textContent = "";
+
     const submit = loginForm.querySelector("button[type=submit]");
+    const submitLabel = submit.querySelector("span");
+    const originalLabel = submitLabel ? submitLabel.textContent : "";
+
     submit.disabled = true;
+    submit.setAttribute("aria-busy", "true");
+    if (submitLabel) submitLabel.textContent = "Signing in…";
+
     try {
-      const response = await fetch("/api/auth/login", {
+      const { response, data } = await requestJson("/api/auth/login", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
         body: JSON.stringify({ password: loginPassword.value })
-      });
-      const data = await response.json();
-      if (!response.ok || !data.ok) throw new Error(data.error || "Sign-in failed.");
+      }, LOGIN_TIMEOUT_MS);
+
+      if (!response.ok || !data || !data.ok) {
+        throw new Error(data && data.error ? data.error : "Sign-in failed.");
+      }
+
       loginPassword.value = "";
       showWorkspace();
     } catch (error) {
-      loginError.textContent = error && error.message ? error.message : "Sign-in failed.";
+      loginError.textContent = error && error.name === "AbortError"
+        ? "The sign-in request timed out. Check your connection and try again."
+        : error && error.message
+          ? error.message
+          : "Sign-in failed.";
     } finally {
       submit.disabled = false;
+      submit.removeAttribute("aria-busy");
+      if (submitLabel) submitLabel.textContent = originalLabel;
     }
   });
 
   $("logout").addEventListener("click", async () => {
     try {
-      await fetch("/api/auth/logout", {
+      await fetchWithTimeout("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin"
-      });
+      }, LOGOUT_TIMEOUT_MS);
+    } catch {
+      // Clear the local workspace even when the sign-out endpoint is unreachable.
     } finally {
       sourceInput.value = "";
       reviewFile.value = "";
@@ -210,6 +279,7 @@
       reviewFile.value = "";
       return;
     }
+
     const reader = new FileReader();
     reader.onload = () => {
       const text = typeof reader.result === "string" ? reader.result : "";
