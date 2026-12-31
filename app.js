@@ -1,133 +1,21 @@
 (() => {
+  "use strict";
+
   const $ = (id) => document.getElementById(id);
   const loginView = $("login-view");
   const workspace = $("workspace");
   const loginForm = $("login-form");
   const loginPassword = $("login-password");
   const loginError = $("login-error");
-  const chatForm = $("chat-form");
-  const messageInput = $("message-input");
-  const sendButton = $("send-button");
-  const messagesEl = $("messages");
-  const chatScroll = $("chat-scroll");
-  const setupNotice = $("setup-notice");
-  const welcomeBlock = $("welcome-block");
-  const streamStatus = $("stream-status");
-  const connectionPill = $("connection-pill");
-  const connectionLabel = $("connection-label");
-  const charCount = $("char-count");
+  const sourceInput = $("source-input");
+  const reviewFile = $("review-file");
+  const reviewMessage = $("review-message");
+  const reviewResults = $("review-results");
+  const findingList = $("finding-list");
+  const inputCount = $("input-count");
 
-  const STORAGE_KEY = "decepticon_private_chat_v1";
-  let threadId = "";
-  let transcript = [];
-  let connected = false;
-  let sending = false;
-  let assistantNode = null;
-
-  function readSaved() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-      threadId = typeof saved.threadId === "string" ? saved.threadId : "";
-      transcript = Array.isArray(saved.messages) ? saved.messages.slice(-80) : [];
-      transcript = transcript.filter((item) =>
-        item && (item.role === "user" || item.role === "assistant") && typeof item.text === "string"
-      );
-    } catch {
-      threadId = "";
-      transcript = [];
-    }
-  }
-
-  function persist() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ threadId, messages: transcript.slice(-80) }));
-    } catch {}
-  }
-
-  function createMessage(role, text, isError) {
-    const row = document.createElement("article");
-    row.className = "message-row " + role + (isError ? " error" : "");
-    const avatar = document.createElement("div");
-    avatar.className = "message-avatar";
-    avatar.textContent = role === "user" ? "Y" : "D";
-    const content = document.createElement("div");
-    content.className = "message-content";
-    const label = document.createElement("div");
-    label.className = "message-label";
-    label.textContent = role === "user" ? "YOU" : "DECEPTICON · INTAKE";
-    const bubble = document.createElement("div");
-    bubble.className = "message-bubble";
-    bubble.textContent = text || "";
-    content.append(label, bubble);
-    row.append(avatar, content);
-    messagesEl.appendChild(row);
-    return { row, bubble };
-  }
-
-  function renderTranscript() {
-    messagesEl.replaceChildren();
-    for (const item of transcript) createMessage(item.role, item.text, item.error === true);
-    welcomeBlock.classList.toggle("hidden", transcript.length > 0);
-    chatScroll.scrollTop = chatScroll.scrollHeight;
-  }
-
-  function addTranscript(role, text, error) {
-    transcript.push({ role, text, error: error === true });
-    transcript = transcript.slice(-80);
-    persist();
-    welcomeBlock.classList.add("hidden");
-    return createMessage(role, text, error);
-  }
-
-  function setConnection(state, message) {
-    connectionPill.className = "connection-pill state-" + state;
-    const labels = {
-      checking: "Checking server",
-      connected: "Decepticon intake ready",
-      not_configured: "Server not configured",
-      offline: "Server offline",
-      graph_unavailable: "Assistant unavailable"
-    };
-    connectionLabel.textContent = labels[state] || "Connection unavailable";
-    connected = state === "connected";
-    messageInput.disabled = !connected || sending;
-    sendButton.disabled = !connected || sending || !messageInput.value.trim();
-    if (state === "connected") {
-      setupNotice.classList.add("hidden");
-    } else {
-      setupNotice.classList.remove("hidden");
-      $("setup-title").textContent = state === "not_configured" ? "Decepticon server not connected" : state === "graph_unavailable" ? "Decepticon intake assistant unavailable" : state === "checking" ? "Checking Decepticon connection" : "Decepticon server is unreachable";
-      $("setup-state").textContent = labels[state] || "Connection required";
-      $("setup-message").textContent = message || "The website is ready, but a Decepticon server connection is required.";
-      welcomeBlock.classList.remove("hidden");
-    }
-    if (!connected) {
-      messageInput.placeholder = "Connect Decepticon to start a conversation…";
-    } else {
-      messageInput.placeholder = "Message Decepticon…";
-    }
-  }
-
-  async function refreshStatus() {
-    setConnection("checking", "Checking the configured Decepticon endpoint.");
-    try {
-      const response = await fetch("/api/status", { credentials: "same-origin", cache: "no-store" });
-      if (response.status === 401) return showLogin();
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Status request failed.");
-      setConnection(data.state || "offline", data.message || "");
-    } catch {
-      setConnection("offline", "The website could not check the Decepticon server.");
-    }
-  }
-
-  function showWorkspace() {
-    loginView.classList.add("hidden");
-    workspace.classList.remove("hidden");
-    readSaved();
-    renderTranscript();
-    refreshStatus();
-  }
+  let lastReport = null;
+  let lastMarkdown = "";
 
   function showLogin() {
     workspace.classList.add("hidden");
@@ -135,9 +23,18 @@
     loginPassword.focus();
   }
 
+  function showWorkspace() {
+    loginView.classList.add("hidden");
+    workspace.classList.remove("hidden");
+    sourceInput.focus();
+  }
+
   async function checkSession() {
     try {
-      const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch("/api/auth/session", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
       const data = await response.json();
       if (data.authenticated) showWorkspace();
       else showLogin();
@@ -171,7 +68,7 @@
       loginPassword.value = "";
       showWorkspace();
     } catch (error) {
-      loginError.textContent = error.message || "Sign-in failed.";
+      loginError.textContent = error && error.message ? error.message : "Sign-in failed.";
     } finally {
       submit.disabled = false;
     }
@@ -179,184 +76,180 @@
 
   $("logout").addEventListener("click", async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin"
+      });
     } finally {
-      localStorage.removeItem(STORAGE_KEY);
-      transcript = [];
-      threadId = "";
+      sourceInput.value = "";
+      lastReport = null;
+      lastMarkdown = "";
+      clearResults();
+      updateInputCount();
       showLogin();
     }
   });
 
-  $("new-chat").addEventListener("click", () => {
-    if (sending) return;
-    threadId = "";
-    transcript = [];
-    persist();
-    renderTranscript();
-    messageInput.focus();
+  function updateInputCount() {
+    inputCount.textContent = sourceInput.value.length.toLocaleString() + " / 200,000 characters";
+  }
+
+  function clearResults() {
+    reviewResults.classList.add("hidden");
+    findingList.replaceChildren();
+    $("results-summary").textContent = "";
+    $("copy-report").disabled = true;
+    $("download-report").disabled = true;
+  }
+
+  function addText(parent, tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    node.textContent = value;
+    parent.appendChild(node);
+    return node;
+  }
+
+  function renderReport(report) {
+    findingList.replaceChildren();
+    const total = report.findings.length;
+    $("results-summary").textContent = total
+      ? total + " pattern-based finding(s) · " + report.lines + " line(s) reviewed"
+      : "No configured patterns matched · " + report.lines + " line(s) reviewed";
+
+    if (!total) {
+      const empty = document.createElement("div");
+      empty.className = "empty-result";
+      addText(empty, "strong", "", "No configured patterns matched.");
+      addText(empty, "p", "", "This is not proof that the material is safe. Review the design, dependencies, access controls, and surrounding context separately.");
+      findingList.appendChild(empty);
+    }
+
+    for (const finding of report.findings) {
+      const card = document.createElement("article");
+      card.className = "finding-card";
+      const top = document.createElement("div");
+      top.className = "finding-top";
+      addText(top, "span", "severity severity-" + finding.severity, finding.severity.toUpperCase());
+      addText(top, "span", "finding-category", finding.category);
+      card.appendChild(top);
+      addText(card, "h3", "finding-title", finding.title);
+      addText(card, "p", "finding-explanation", finding.explanation);
+      const location = finding.lines.join(", ") + (finding.totalMatches > finding.lines.length ? " and more" : "");
+      addText(card, "p", "finding-location", "Line(s): " + location);
+      const fix = document.createElement("div");
+      fix.className = "finding-fix";
+      addText(fix, "strong", "", "Recommended action");
+      addText(fix, "p", "", finding.fix);
+      card.appendChild(fix);
+      findingList.appendChild(card);
+    }
+
+    reviewResults.classList.remove("hidden");
+    $("copy-report").disabled = false;
+    $("download-report").disabled = false;
+    reviewResults.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function runReview() {
+    reviewMessage.textContent = "";
+    clearResults();
+    try {
+      if (!window.SecurityReview) throw new Error("The local review engine did not load. Refresh the page and try again.");
+      lastReport = window.SecurityReview.analyze(sourceInput.value);
+      lastMarkdown = window.SecurityReview.toMarkdown(lastReport);
+      renderReport(lastReport);
+      reviewMessage.textContent = "Review completed locally. The source text was not uploaded or saved.";
+      reviewMessage.className = "review-message success";
+    } catch (error) {
+      lastReport = null;
+      lastMarkdown = "";
+      reviewMessage.textContent = error && error.message ? error.message : "The review could not be completed.";
+      reviewMessage.className = "review-message error-text";
+    }
+  }
+
+  $("analyze-review").addEventListener("click", runReview);
+
+  $("clear-review").addEventListener("click", () => {
+    sourceInput.value = "";
+    reviewFile.value = "";
+    $("file-name").textContent = "No file selected";
+    reviewMessage.textContent = "";
+    reviewMessage.className = "review-message";
+    lastReport = null;
+    lastMarkdown = "";
+    clearResults();
+    updateInputCount();
+    sourceInput.focus();
   });
 
-  $("refresh-status").addEventListener("click", refreshStatus);
-
-  messageInput.addEventListener("input", () => {
-    charCount.textContent = messageInput.value.length + " / 8000";
-    sendButton.disabled = !connected || sending || !messageInput.value.trim();
-    messageInput.style.height = "auto";
-    messageInput.style.height = Math.min(messageInput.scrollHeight, 170) + "px";
+  sourceInput.addEventListener("input", () => {
+    updateInputCount();
+    reviewMessage.textContent = "";
+    reviewMessage.className = "review-message";
   });
 
-  function textContent(value) {
-    if (typeof value === "string") return value;
-    if (Array.isArray(value)) {
-      return value.map((part) => {
-        if (typeof part === "string") return part;
-        if (part && typeof part.text === "string") return part.text;
-        return "";
-      }).join("");
+  sourceInput.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      runReview();
     }
-    if (value && typeof value.text === "string") return value.text;
-    return "";
-  }
+  });
 
-  function isAssistantMessage(message) {
-    if (!message || typeof message !== "object") return false;
-    const role = String(message.role || message.type || "").toLowerCase();
-    const id = String(message.id || "");
-    return role === "assistant" || role === "ai" || role === "aimessage" || role === "aimessagechunk" || id.includes("AIMessage");
-  }
-
-  function handleStreamEvent(name, payload) {
-    if (name === "error") {
-      const detail = typeof payload === "string" ? payload : JSON.stringify(payload);
-      throw new Error(detail.slice(0, 500));
+  reviewFile.addEventListener("change", () => {
+    const file = reviewFile.files && reviewFile.files[0];
+    if (!file) return;
+    if (file.size > 250000) {
+      reviewMessage.textContent = "Choose a text file smaller than 250 KB.";
+      reviewMessage.className = "review-message error-text";
+      reviewFile.value = "";
+      return;
     }
-
-    if (name === "messages") {
-      let candidate = Array.isArray(payload) ? payload[0] : payload;
-      if (candidate && candidate.message && typeof candidate.message === "object") candidate = candidate.message;
-      if (isAssistantMessage(candidate)) {
-        const chunk = textContent(candidate.content);
-        if (chunk && assistantNode) {
-          assistantNode.bubble.textContent += chunk;
-          chatScroll.scrollTop = chatScroll.scrollHeight;
-        }
-      }
-    }
-
-    if (name === "values" && payload && Array.isArray(payload.messages)) {
-      const lastAssistant = [...payload.messages].reverse().find(isAssistantMessage);
-      const complete = lastAssistant ? textContent(lastAssistant.content) : "";
-      if (complete && assistantNode) {
-        assistantNode.bubble.textContent = complete;
-        chatScroll.scrollTop = chatScroll.scrollHeight;
-      }
-    }
-  }
-
-  async function consumeSSE(response) {
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let eventName = "message";
-    let dataLines = [];
-
-    function dispatch() {
-      if (!dataLines.length) {
-        eventName = "message";
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === "string" ? reader.result : "";
+      if (text.length > window.SecurityReview.MAX_INPUT_CHARS) {
+        reviewMessage.textContent = "This file exceeds the 200,000-character review limit.";
+        reviewMessage.className = "review-message error-text";
         return;
       }
-      const raw = dataLines.join("\n");
-      dataLines = [];
-      let parsed = raw;
-      try { parsed = JSON.parse(raw); } catch {}
-      handleStreamEvent(eventName, parsed);
-      eventName = "message";
-    }
+      sourceInput.value = text;
+      $("file-name").textContent = file.name;
+      updateInputCount();
+      reviewMessage.textContent = "File read in this browser only. Select Run local review when ready.";
+      reviewMessage.className = "review-message";
+    };
+    reader.onerror = () => {
+      reviewMessage.textContent = "The selected file could not be read.";
+      reviewMessage.className = "review-message error-text";
+    };
+    reader.readAsText(file);
+  });
 
-    while (true) {
-      const result = await reader.read();
-      if (result.done) break;
-      buffer += decoder.decode(result.value, { stream: true });
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() || "";
-      for (const line of lines) {
-        if (line === "") dispatch();
-        else if (line.startsWith("event:")) eventName = line.slice(6).trim();
-        else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
-      }
-      chatScroll.scrollTop = chatScroll.scrollHeight;
-    }
-    buffer += decoder.decode();
-    if (buffer.startsWith("data:")) dataLines.push(buffer.slice(5).trimStart());
-    dispatch();
-  }
-
-  chatForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const message = messageInput.value.trim();
-    if (!message || !connected || sending) return;
-
-    sending = true;
-    const currentThread = threadId;
-    addTranscript("user", message);
-    assistantNode = createMessage("assistant", "");
-    streamStatus.classList.remove("hidden");
-    messageInput.value = "";
-    messageInput.style.height = "auto";
-    charCount.textContent = "0 / 8000";
-    setConnection("connected");
-    sendButton.disabled = true;
-    messageInput.disabled = true;
-    const submitLabel = sendButton.innerHTML;
-    sendButton.textContent = "…";
-
+  $("copy-report").addEventListener("click", async () => {
+    if (!lastMarkdown) return;
     try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, threadId: currentThread || null })
-      });
-      if (response.status === 401) {
-        showLogin();
-        throw new Error("Your session expired. Sign in again.");
-      }
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "The Decepticon request failed.");
-      }
-      const receivedThread = response.headers.get("X-Decepticon-Thread-Id");
-      if (receivedThread) {
-        threadId = receivedThread;
-        persist();
-      }
-      await consumeSSE(response);
-      let answer = assistantNode.bubble.textContent.trim();
-      if (!answer) {
-        answer = "Decepticon completed the stream without a text response. Refresh the connection status or inspect the Decepticon server logs.";
-        assistantNode.bubble.textContent = answer;
-      }
-      transcript.push({ role: "assistant", text: answer });
-      transcript = transcript.slice(-80);
-      persist();
-    } catch (error) {
-      const messageText = error && error.message ? error.message : "The chat connection failed.";
-      assistantNode.row.classList.add("error");
-      assistantNode.bubble.textContent = messageText;
-      transcript.push({ role: "assistant", text: messageText, error: true });
-      transcript = transcript.slice(-80);
-      persist();
-    } finally {
-      sending = false;
-      assistantNode = null;
-      streamStatus.classList.add("hidden");
-      messageInput.disabled = !connected;
-      sendButton.disabled = !connected || !messageInput.value.trim();
-      sendButton.innerHTML = submitLabel;
-      messageInput.focus();
-      chatScroll.scrollTop = chatScroll.scrollHeight;
+      await navigator.clipboard.writeText(lastMarkdown);
+      reviewMessage.textContent = "Report copied. It contains findings and fixes, not the reviewed source text.";
+      reviewMessage.className = "review-message success";
+    } catch {
+      reviewMessage.textContent = "Clipboard access was unavailable. Use Download .md instead.";
+      reviewMessage.className = "review-message error-text";
     }
+  });
+
+  $("download-report").addEventListener("click", () => {
+    if (!lastMarkdown) return;
+    const blob = new Blob([lastMarkdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "defensive-review-report.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   });
 
   checkSession();
