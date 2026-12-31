@@ -1,42 +1,60 @@
-# Decepticon Private Workspace
+# Decepticon — Defensive Review Workspace
 
-A mobile-friendly, password-protected browser chat for Decepticon's built-in **intake assistant**. The website uses Decepticon's existing LangGraph-compatible HTTP service through a server-side relay. It does not call a separate AI-provider API.
+A private, mobile-friendly defensive review workspace. The current version is a **local-only static review tool**. It is not connected to the Decepticon agent runtime or to any remote security-testing service.
 
-## Current capability boundary
+## What it does
 
-This first version connects only to the fixed `decepticon_intake` graph. The Decepticon source describes it as an intake assistant without execution tools. The website does not expose agent selection, sandbox commands, scans, exploit tools, run control, or arbitrary API forwarding.
+The browser reviews text that you paste or select as a small text file. The configured pattern checks cover:
 
-A live vulnerability assessment is not enabled by this interface. It requires a separately provisioned Decepticon installation, an approved engagement and a valid machine-enforced Rules of Engagement (RoE). Do not treat a successful chat connection as proof that testing is enabled.
+- Common private-key, cloud-key, API-token, and hard-coded credential patterns. Detected values are not shown in findings or exported reports.
+- Selected TLS verification, plain HTTP, wildcard CORS, cookie-attribute, and debug-mode patterns.
+- Selected SQL string-construction, direct HTML-writing, dynamic-code, and credential-logging patterns.
+- Line-numbered findings, severity labels, remediation guidance, and a Markdown report export.
+
+The supplied source text stays in browser memory for the review. It is not posted to the website API, stored in local storage, or included in the exported report. Clearing the page or signing out clears the current material from the application UI.
+
+## Important limits
+
+- This is a pattern-based helper, not an AI assistant, full source-code analyzer, dependency auditor, compliance tool, or penetration test.
+- Pattern matches can be false positives. A clean result does not prove that a file, application, server, or network is secure.
+- It does not connect to remote hosts, discover targets, run scans, launch engagements, exploit vulnerabilities, execute shell commands, or run supplied code.
+- It does not validate whether a detected token is active. Treat a genuine secret found in source material as exposed and rotate it using the issuing provider.
+- Only review data you own or are authorized to handle. Avoid pasting live credentials or unrelated personal information.
+
+The real Decepticon project is a separate autonomous red-team system. This workspace intentionally does not expose or control its active agent functions. The previous `decepticon_intake` integration assumption was not verified and has been removed.
 
 ## Deployment
 
-1. Deploy this repository to Vercel and connect the GitHub repository.
-2. In Vercel → Project → Settings → Environment Variables, add the following **server-side** variables:
+Deploy the repository to Vercel and connect it to the GitHub repository.
 
-   | Variable | Purpose |
-   | --- | --- |
-   | `SITE_ACCESS_PASSWORD` | Private website login password (at least 16 characters) |
-   | `SESSION_SIGNING_SECRET` | Random signing secret (at least 32 characters) |
-   | `DECEPTICON_SERVER_URL` | HTTPS base URL of your running Decepticon Quantum-compatible server |
-   | `DECEPTICON_SERVER_TOKEN` | The same token configured as `DECEPTICON_QUANTUM_API_TOKEN` on the Decepticon server |
+Set these server-side environment variables in Vercel:
 
-3. Redeploy after adding or changing environment variables.
+| Variable | Purpose |
+| --- | --- |
+| `SITE_ACCESS_PASSWORD` | Private website password; use at least 16 characters. |
+| `SESSION_SIGNING_SECRET` | Session-signing secret; use at least 32 characters. |
 
-Never prefix any secret with `NEXT_PUBLIC_`, put a token in `app.js`, or commit secrets into this repository.
+Keep secrets server-side. Never prefix these values with `NEXT_PUBLIC_`, put them in browser code, or commit them to Git.
 
-## Decepticon server requirements
+The website uses an HttpOnly, SameSite=Strict session cookie with a six-hour expiry. Production cookies use the Secure attribute. The sign-in endpoints reject missing or cross-origin Origin headers and limit the request body size. Vercel response headers include a content security policy, frame protection, and browser-permission restrictions.
 
-- Decepticon must be installed and running separately. The website host does not run the Docker Compose stack or sandbox.
-- Use the current Decepticon source/runtime that registers `decepticon_intake`. The published v2.2.2 release and current source use different server runtimes; verify the assistant exists with `POST /assistants/search` and `{ "graph_id": "decepticon_intake", "limit": 10 }`.
-- The server must have HTTPS access from Vercel and require an installation token. Configure `DECEPTICON_QUANTUM_API_TOKEN` on Decepticon and store the matching value as `DECEPTICON_SERVER_TOKEN` in Vercel.
-- The relay sends the token in the `x-api-key` header. It does not expose the token to the browser and rejects redirects.
-- Do not expose an unauthenticated Decepticon server to the public internet. Keep its normal network and sandbox protections enabled.
-
-Official project and setup documentation:
-- https://github.com/BitterSecurity/Decepticon
-- https://github.com/BitterSecurity/Decepticon/blob/main/docs/setup-guide.md
-- https://github.com/BitterSecurity/Decepticon/blob/main/runtime/quantum-agent/README.md
+**Rate-limit limitation:** the built-in failed-login counter is held in function memory. On serverless hosting, separate instances may not share that memory. For stronger production-wide rate limiting, configure a durable shared store or platform-level rate limiting. Do not treat the in-memory counter as a complete brute-force defense. Keep Vercel deployment access protection enabled as an additional layer where available.
 
 ## Local checks
 
-The project uses built-in Node.js modules only. API functions use the Vercel Node.js runtime. The frontend is static HTML, CSS and JavaScript.
+Use Node.js 20 or newer:
+
+```sh
+npm run check
+```
+
+This runs JavaScript syntax checks and the built-in Node test suite for the review engine.
+
+## Project structure
+
+- `index.html` — sign-in page and review workspace.
+- `app.js` — session handling, local file reading, results rendering, and report export.
+- `lib/review.js` — browser-side pattern checks and Markdown report generation.
+- `lib/security.js` — server-side session, origin, request-size, and sign-in-throttling helpers.
+- `api/auth/` — sign-in, session status, and sign-out endpoints.
+- `tests/review.test.js` — tests for key review behaviours.
