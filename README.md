@@ -1,60 +1,45 @@
-# Decepticon — Defensive Review Workspace
+# Decepticon Private Workspace
 
-A private, mobile-friendly defensive review workspace. The current version is a **local-only static review tool**. It is not connected to the Decepticon agent runtime or to any remote security-testing service.
+A mobile-friendly, password-protected web console for connecting to your self-hosted **Decepticon** Quantum / LangGraph-compatible server through an authenticated server-side relay.
 
-## What it does
+## Capabilities
 
-The browser reviews text that you paste or select as a small text file. The configured pattern checks cover:
+- **Dynamic multi-assistant discovery** (`/api/assistants` & `/api/status`): automatically lists all assistants/graphs advertised by your Decepticon server (including `decepticon_intake` and any execution/planning/specialist graphs the server exposes).
+- **Engagement & runtime configuration** (`Session options`): set engagement name, workspace path (`/workspace/...`), optional workflow ID, and model profile (`eco`, `max`, `test`, or custom).
+- **Server-synced session management** (`/api/threads`): list, filter, create, rename/update, open (with full checkpoint history), and delete threads directly on Decepticon.
+- **Full streaming relay** (`/api/chat`): streams `values`, `messages`, `updates`, and `custom` SSE events with backpressure handling and up to 32,000-character prompts.
+- **Live activity / tool timeline**: collapsible per-turn view of tool calls, graph node transitions, interrupts, and custom events.
+- **Interrupt / approval resume**: inline approval card when a graph pauses on a LangGraph `interrupt()`, sending `command: { resume }` back to `/api/chat`.
+- **Run cancellation** (`/api/runs/cancel`): stop active runs cleanly from the browser.
+- **State & reports view**: inspect thread metadata, next nodes, interrupts, plan, workflow, target, and artifact registry, plus one-click export to Markdown or JSON.
+- **UX conveniences**: safe DOM-based Markdown rendering with copyable code blocks, FIFO message queue while streaming, input history (`ArrowUp`/`ArrowDown`), and per-session draft persistence.
 
-- Common private-key, cloud-key, API-token, and hard-coded credential patterns. Detected values are not shown in findings or exported reports.
-- Selected TLS verification, plain HTTP, wildcard CORS, cookie-attribute, and debug-mode patterns.
-- Selected SQL string-construction, direct HTML-writing, dynamic-code, and credential-logging patterns.
-- Line-numbered findings, severity labels, remediation guidance, and a Markdown report export.
+## Deployment (Vercel)
 
-The supplied source text stays in browser memory for the review. It is not posted to the website API, stored in local storage, or included in the exported report. Clearing the page or signing out clears the current material from the application UI.
+1. Connect this repository to Vercel.
+2. In **Project → Settings → Environment Variables**, add:
 
-## Important limits
+   | Variable | Purpose |
+   | --- | --- |
+   | `SITE_ACCESS_PASSWORD` | Private login password (at least 16 characters) |
+   | `SESSION_SIGNING_SECRET` | Random HMAC signing secret (at least 32 characters) |
+   | `DECEPTICON_SERVER_URL` | HTTPS base URL of your running Decepticon server |
+   | `DECEPTICON_SERVER_TOKEN` | Token matching `DECEPTICON_QUANTUM_API_TOKEN` on Decepticon (fallback: `DECEPTICON_QUANTUM_REMOTE_API_TOKEN`) |
 
-- This is a pattern-based helper, not an AI assistant, full source-code analyzer, dependency auditor, compliance tool, or penetration test.
-- Pattern matches can be false positives. A clean result does not prove that a file, application, server, or network is secure.
-- It does not connect to remote hosts, discover targets, run scans, launch engagements, exploit vulnerabilities, execute shell commands, or run supplied code.
-- It does not validate whether a detected token is active. Treat a genuine secret found in source material as exposed and rotate it using the issuing provider.
-- Only review data you own or are authorized to handle. Avoid pasting live credentials or unrelated personal information.
+3. Redeploy after saving environment variables.
 
-The real Decepticon project is a separate autonomous red-team system. This workspace intentionally does not expose or control its active agent functions. The previous `decepticon_intake` integration assumption was not verified and has been removed.
+> **Note on streaming timeouts:** `vercel.json` requests `maxDuration: 300` for `api/chat.js`. On plans with shorter limits, long-running agent streams may terminate early.
 
-## Deployment
+## Security Notes
 
-Deploy the repository to Vercel and connect it to the GitHub repository.
+- Never prefix any secret with `NEXT_PUBLIC_`, expose tokens in browser code, or commit credentials.
+- Login rate-limiting (`loginAttempts` in `lib/security.js`) is per warm serverless instance on Vercel.
+- Only run active security workflows against systems you own or have explicit written authorization and a valid Rules of Engagement (RoE) to assess.
 
-Set these server-side environment variables in Vercel:
+## Local Checks
 
-| Variable | Purpose |
-| --- | --- |
-| `SITE_ACCESS_PASSWORD` | Private website password; use at least 16 characters. |
-| `SESSION_SIGNING_SECRET` | Session-signing secret; use at least 32 characters. |
-
-Keep secrets server-side. Never prefix these values with `NEXT_PUBLIC_`, put them in browser code, or commit them to Git.
-
-The website uses an HttpOnly, SameSite=Strict session cookie with a six-hour expiry. Production cookies use the Secure attribute. The sign-in endpoints reject missing or cross-origin Origin headers and limit the request body size. Vercel response headers include a content security policy, frame protection, and browser-permission restrictions.
-
-**Rate-limit limitation:** the built-in failed-login counter is held in function memory. On serverless hosting, separate instances may not share that memory. For stronger production-wide rate limiting, configure a durable shared store or platform-level rate limiting. Do not treat the in-memory counter as a complete brute-force defense. Keep Vercel deployment access protection enabled as an additional layer where available.
-
-## Local checks
-
-Use Node.js 20 or newer:
-
-```sh
+```bash
 npm run check
 ```
 
-This runs JavaScript syntax checks and the built-in Node test suite for the review engine.
-
-## Project structure
-
-- `index.html` — sign-in page and review workspace.
-- `app.js` — session handling, local file reading, results rendering, and report export.
-- `lib/review.js` — browser-side pattern checks and Markdown report generation.
-- `lib/security.js` — server-side session, origin, request-size, and sign-in-throttling helpers.
-- `api/auth/` — sign-in, session status, and sign-out endpoints.
-- `tests/review.test.js` — tests for key review behaviours.
+Zero external runtime dependencies—built-in Node.js modules on the backend and static HTML/CSS/JS on the frontend.
