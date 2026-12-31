@@ -20,6 +20,72 @@
 
   let lastReport = null;
   let lastMarkdown = "";
+  const permissionDefaultsKey = "shielddesk.permission-defaults.v1";
+  const defaultPermissions = { readSource: true, localAnalysis: true, report: true, autopilot: false };
+  let pendingTask = false;
+  let activePermissions = { ...defaultPermissions };
+
+  function loadPermissionDefaults() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(permissionDefaultsKey) || "null");
+      return saved && typeof saved === "object" ? {
+        readSource: saved.readSource === true,
+        localAnalysis: saved.localAnalysis === true,
+        report: saved.report === true,
+        autopilot: saved.autopilot === true
+      } : { ...defaultPermissions };
+    } catch {
+      return { ...defaultPermissions };
+    }
+  }
+
+  function setPermissionSettingsVisible(visible) {
+    $("permission-settings").classList.toggle("hidden", !visible);
+    $("permission-settings-toggle").setAttribute("aria-expanded", String(visible));
+  }
+
+  function readSettingsControls() {
+    return {
+      readSource: $("setting-read-source").checked,
+      localAnalysis: $("setting-local-analysis").checked,
+      report: $("setting-report").checked,
+      autopilot: $("autopilot-enabled").checked
+    };
+  }
+
+  function applySettingsControls(settings) {
+    $("setting-read-source").checked = settings.readSource;
+    $("setting-local-analysis").checked = settings.localAnalysis;
+    $("setting-report").checked = settings.report;
+    $("autopilot-enabled").checked = settings.autopilot;
+  }
+
+  function openTaskPermissionReview() {
+    const defaults = loadPermissionDefaults();
+    if (defaults.autopilot) {
+      activePermissions = { ...defaults };
+      executePermittedReview();
+      return;
+    }
+    $("task-read-source").checked = defaults.readSource;
+    $("task-local-analysis").checked = defaults.localAnalysis;
+    $("task-report").checked = defaults.report;
+    $("task-permission-panel").classList.remove("hidden");
+    $("task-permission-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function executePermittedReview() {
+    $("task-permission-panel").classList.add("hidden");
+    if (!activePermissions.readSource || !activePermissions.localAnalysis) {
+      lastReport = null;
+      lastMarkdown = "";
+      clearResults();
+      reviewMessage.textContent = "Task partially completed: review was not run because permission to read the provided material or perform local analysis was declined. No source material was processed.";
+      reviewMessage.className = "review-message error-text";
+      return;
+    }
+    runReview(activePermissions);
+  }
 
   async function requestJson(url, options = {}, timeoutMs = 10000) {
     const controller = new AbortController();
@@ -224,7 +290,7 @@
     reviewResults.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function runReview() {
+  function runReview(permissions = { readSource: true, localAnalysis: true, report: true }) {
     reviewMessage.textContent = "";
     clearResults();
     try {
@@ -232,7 +298,7 @@
       lastReport = window.SecurityReview.analyze(sourceInput.value);
       lastMarkdown = window.SecurityReview.toMarkdown(lastReport);
       renderReport(lastReport);
-      reviewMessage.textContent = "Review completed locally. The source text was not uploaded or saved.";
+      reviewMessage.textContent = permissions.report ? "Review completed locally. The source text was not uploaded or saved." : "Review completed locally. Report export was not permitted, so export controls remain disabled.";
       reviewMessage.className = "review-message success";
     } catch (error) {
       lastReport = null;
@@ -242,7 +308,45 @@
     }
   }
 
-  $("analyze-review").addEventListener("click", runReview);
+  $("analyze-review").addEventListener("click", openTaskPermissionReview);
+
+  $("permission-settings-toggle").addEventListener("click", () => {
+    const panel = $("permission-settings");
+    const visible = panel.classList.contains("hidden");
+    setPermissionSettingsVisible(visible);
+  });
+
+  $("permission-settings-close").addEventListener("click", () => setPermissionSettingsVisible(false));
+
+  $("permission-settings-save").addEventListener("click", () => {
+    const settings = readSettingsControls();
+    try {
+      localStorage.setItem(permissionDefaultsKey, JSON.stringify(settings));
+      $("permission-settings-status").textContent = "Permission defaults saved on this device. They do not grant access outside a task.";
+      $("permission-settings-status").className = "review-message success";
+    } catch {
+      $("permission-settings-status").textContent = "Could not save defaults in this browser. The current task checklist will still work.";
+      $("permission-settings-status").className = "review-message error-text";
+    }
+  });
+
+  $("task-permission-cancel").addEventListener("click", () => {
+    $("task-permission-panel").classList.add("hidden");
+    reviewMessage.textContent = "Task cancelled before processing.";
+    reviewMessage.className = "review-message";
+  });
+
+  $("task-permission-continue").addEventListener("click", () => {
+    activePermissions = {
+      readSource: $("task-read-source").checked,
+      localAnalysis: $("task-local-analysis").checked,
+      report: $("task-report").checked,
+      autopilot: false
+    };
+    executePermittedReview();
+  });
+
+  applySettingsControls(loadPermissionDefaults());
 
   $("clear-review").addEventListener("click", () => {
     sourceInput.value = "";
