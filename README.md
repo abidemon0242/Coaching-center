@@ -1,6 +1,6 @@
 # ShieldDesk — Defensive Review Workspace
 
-ShieldDesk is a private, mobile-friendly defensive review workspace. The current application is a **local-only static review tool**. It is not connected to a remote security-testing service or an autonomous agent runtime.
+ShieldDesk is a private, mobile-friendly defensive review workspace. The application includes a local static review tool and an optional, permission-gated conversational AI assistant for defensive code and configuration guidance. It is not connected to a remote security-testing service or an autonomous agent runtime.
 
 ## What it does
 
@@ -28,6 +28,7 @@ The supplied source text stays in browser memory for the review. It is not poste
 
 - This is a pattern-based helper, not an AI assistant, full source-code analyzer, dependency auditor, compliance tool, or penetration test.
 - Pattern matches can be false positives. A clean result does not prove that a file, application, server, or network is secure.
+- The AI assistant sends only the chat messages you submit, and only after you grant the task permission. Review text is sent only when you separately grant and select the source-sharing permission. The AI endpoint has no tools, shell, filesystem, target access, or code-execution capability.
 - It does not connect to remote hosts, discover targets, run scans, launch engagements, exploit vulnerabilities, execute shell commands, or run supplied code.
 - It does not validate whether a detected token is active. Treat a genuine secret found in source material as exposed and rotate it using the issuing provider.
 - Only review data you own or are authorized to handle. Avoid pasting live credentials or unrelated personal information.
@@ -41,9 +42,9 @@ Set these server-side environment variables in Vercel:
 | Variable | Purpose |
 | --- | --- |
 | `SITE_ACCESS_PASSWORD` | Private website password; use at least 16 characters. |
-| `SESSION_SIGNING_SECRET` | Session-signing secret; use at least 32 characters. |
+| `SESSION_SIGNING_SECRET` | Session-signing secret; use at least 32 characters. |\n| `AI_PROVIDER_API_KEY` | Server-side API key for an OpenAI-compatible chat-completions provider. |\n| `AI_PROVIDER_MODEL` | Model identifier accepted by the configured provider. |\n| `AI_PROVIDER_BASE_URL` | Optional HTTPS chat-completions endpoint; defaults to the OpenAI API endpoint. |
 
-Keep secrets server-side. Never prefix these values with `NEXT_PUBLIC_`, put them in browser code, or commit them to Git.
+Keep secrets server-side. Never prefix these values with `NEXT_PUBLIC_`, put them in browser code, or commit them to Git. The AI provider key is never returned to the browser. Configure a provider that supports the OpenAI Chat Completions request format.
 
 The application has its own password-protected sign-in. Vercel SSO protection is an additional deployment-level gate; if a Vercel authentication screen appears before the ShieldDesk login screen, complete that Vercel authentication first. Do not disable the deployment protection just to hide an access problem.
 
@@ -63,5 +64,5 @@ This runs JavaScript syntax checks and the built-in Node test suite.
 - `app.js` — session handling, local file reading, results rendering, and report export.
 - `lib/review.js` — browser-side pattern checks and Markdown report generation.
 - `lib/security.js` — server-side session, origin, request-size, and sign-in-throttling helpers.
-- `api/auth/` — sign-in, session status, and sign-out endpoints.
+- `api/auth/` — sign-in, session status, and sign-out endpoints.\n- `api/assistant/` — authenticated provider status and permission-gated defensive AI chat endpoints.
 - `tests/review.test.js` and `tests/security.test.js` — regression tests for review and session-security behaviour.
