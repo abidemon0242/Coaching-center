@@ -1,4 +1,4 @@
-const { body, json, sameOrigin, safeEqual, setSession, loginAllowed, failedLogin } = require("../../lib/security.js");
+const { body, json, sameOrigin, safeEqual, setSession, loginAllowed, failedLogin, clearLoginAttempts } = require("../../lib/security.js");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { ok: false, error: "Method not allowed." });
@@ -21,6 +21,7 @@ module.exports = async function handler(req, res) {
     return json(res, 401, { ok: false, error: "Incorrect password." });
   }
 
+  clearLoginAttempts(limit.ip);
   try {
     setSession(res);
     return json(res, 200, { ok: true });
