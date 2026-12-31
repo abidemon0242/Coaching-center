@@ -22,7 +22,6 @@
   let lastMarkdown = "";
   const permissionDefaultsKey = "shielddesk.permission-defaults.v1";
   const defaultPermissions = { readSource: true, localAnalysis: true, report: true, autopilot: false };
-  let pendingTask = false;
   let activePermissions = { ...defaultPermissions };
 
   function loadPermissionDefaults() {
@@ -296,7 +295,7 @@
     try {
       if (!window.SecurityReview) throw new Error("The local review engine did not load. Refresh the page and try again.");
       lastReport = window.SecurityReview.analyze(sourceInput.value);
-      lastMarkdown = window.SecurityReview.toMarkdown(lastReport);
+      lastMarkdown = permissions.report ? window.SecurityReview.toMarkdown(lastReport) : "";
       renderReport(lastReport);
       reviewMessage.textContent = permissions.report ? "Review completed locally. The source text was not uploaded or saved." : "Review completed locally. Report export was not permitted, so export controls remain disabled.";
       reviewMessage.className = "review-message success";
