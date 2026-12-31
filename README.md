@@ -17,7 +17,7 @@ For local-only review, supplied source text stays in browser memory and is not p
 
 - The sign-in and session endpoints use an HttpOnly, SameSite=Strict cookie. Production cookies use the Secure attribute.
 - Mutating authentication requests require a matching request origin and protocol.
-- Request bodies are limited to 16 KB.
+- Authentication requests remain limited to 16 KB. The AI chat endpoint accepts a separate bounded maximum of 48 KB to support short multilingual conversation context and optional review text.
 - Failed sign-ins are throttled per warm serverless instance; a successful sign-in resets that instance's counter.
 - Session checks, sign-in requests, and sign-out requests have finite client-side timeouts so a stalled endpoint does not leave the interface waiting indefinitely.
 - Vercel deployment protection should remain enabled as an additional access layer.
@@ -28,7 +28,7 @@ For local-only review, supplied source text stays in browser memory and is not p
 
 - The local review engine is pattern-based. The conversational assistant uses the configured external AI provider and is not a full source-code analyzer, dependency auditor, compliance tool, or penetration test.
 - Pattern matches can be false positives. A clean result does not prove that a file, application, server, or network is secure.
-- The AI assistant sends only the chat messages you submit, and only after you grant the task permission. Review text is sent only when you separately grant and select the source-sharing permission. The AI endpoint has no tools, shell, filesystem, target access, or code-execution capability.
+- The AI assistant sends only the chat messages you submit, and only after you grant the task permission. Review text is sent only when you separately grant and select the source-sharing permission. If AI permission is declined, the app can fall back to local analysis when you granted its required permissions. The AI endpoint has no tools, shell, filesystem, target access, or code-execution capability.
 - It does not connect to remote hosts, discover targets, run scans, launch engagements, exploit vulnerabilities, execute shell commands, or run supplied code.
 - It does not validate whether a detected token is active. Treat a genuine secret found in source material as exposed and rotate it using the issuing provider.
 - Only review data you own or are authorized to handle. Avoid pasting live credentials or unrelated personal information.
