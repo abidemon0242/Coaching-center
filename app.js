@@ -223,8 +223,15 @@
 
   function startAITask(permissions) {
     if (!permissions.aiChat) {
-      $("ai-chat-message").textContent = "AI permission was declined. No message was sent to an AI provider.";
-      $("ai-chat-message").className = "review-message error-text";
+      pendingAIMessage = "";
+      if (permissions.readSource && permissions.localAnalysis) {
+        $("ai-chat-message").textContent = "AI permission was declined. Continuing with the permitted local defensive review instead.";
+        $("ai-chat-message").className = "review-message";
+        executePermittedReview();
+      } else {
+        $("ai-chat-message").textContent = "AI permission was declined. No message was sent. Local review was not run because its required permissions were not granted.";
+        $("ai-chat-message").className = "review-message error-text";
+      }
       return;
     }
     aiTaskActive = true;
