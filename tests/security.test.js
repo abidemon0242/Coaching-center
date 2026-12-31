@@ -57,3 +57,11 @@ test("body accepts a small parsed JSON request", async () => {
     password: "example"
   });
 });
+
+test("body supports an explicitly larger bounded request", async () => {
+  const accepted = { body: { value: "x".repeat(20 * 1024) } };
+  assert.equal((await body(accepted, 48 * 1024)).value.length, 20 * 1024);
+
+  const rejected = { body: { value: "x".repeat(49 * 1024) } };
+  await assert.rejects(body(rejected, 48 * 1024), /Request body is too large/);
+});
