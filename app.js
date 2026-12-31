@@ -20,6 +20,105 @@
 
   let lastReport = null;
   let lastMarkdown = "";
+  const permissionDefaultsKey = "shielddesk.permission-defaults.v1";
+  const defaultPermissions = { readSource: true, localAnalysis: true, report: true, aiChat: false, aiContext: false, autopilot: false };
+  let activePermissions = { ...defaultPermissions };
+  let selectedReviewFile = null;
+  let pendingTaskAction = "review";
+  let pendingAIMessage = "";
+  let aiTaskActive = false;
+  let aiConversation = [];
+  let aiSourcePermission = false;
+  let aiProviderConfigured = false;
+
+  function loadPermissionDefaults() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(permissionDefaultsKey) || "null");
+      return saved && typeof saved === "object" ? {
+        readSource: saved.readSource === true,
+        localAnalysis: saved.localAnalysis === true,
+        report: saved.report === true,
+        aiChat: saved.aiChat === true,
+        aiContext: saved.aiContext === true,
+        autopilot: saved.autopilot === true
+      } : { ...defaultPermissions };
+    } catch {
+      return { ...defaultPermissions };
+    }
+  }
+
+  function setPermissionSettingsVisible(visible) {
+    $("permission-settings").classList.toggle("hidden", !visible);
+    $("permission-settings-toggle").setAttribute("aria-expanded", String(visible));
+  }
+
+  function readSettingsControls() {
+    return {
+      readSource: $("setting-read-source").checked,
+      localAnalysis: $("setting-local-analysis").checked,
+      report: $("setting-report").checked,
+      aiChat: $("setting-ai-chat").checked,
+      aiContext: $("setting-ai-context").checked,
+      autopilot: $("autopilot-enabled").checked
+    };
+  }
+
+  function applySettingsControls(settings) {
+    $("setting-read-source").checked = settings.readSource;
+    $("setting-local-analysis").checked = settings.localAnalysis;
+    $("setting-report").checked = settings.report;
+    $("setting-ai-chat").checked = settings.aiChat;
+    $("setting-ai-context").checked = settings.aiContext;
+    $("autopilot-enabled").checked = settings.autopilot;
+  }
+
+  function openTaskPermissionReview() {
+    pendingTaskAction = "review";
+    $("ai-task-permissions").classList.add("hidden");
+    const defaults = loadPermissionDefaults();
+    if (defaults.autopilot) {
+      activePermissions = { ...defaults };
+      executePermittedReview();
+      return;
+    }
+    $("task-read-source").checked = defaults.readSource;
+    $("task-local-analysis").checked = defaults.localAnalysis;
+    $("task-report").checked = defaults.report;
+    $("task-ai-chat").checked = defaults.aiChat;
+    $("task-ai-context").checked = defaults.aiContext;
+    $("task-permission-panel").classList.remove("hidden");
+    $("task-permission-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function executePermittedReview() {
+    $("task-permission-panel").classList.add("hidden");
+    if (!activePermissions.readSource || !activePermissions.localAnalysis) {
+      lastReport = null;
+      lastMarkdown = "";
+      clearResults();
+      reviewMessage.textContent = "Task partially completed: review was not run because permission to read the provided material or perform local analysis was declined. No source material was processed.";
+      reviewMessage.className = "review-message error-text";
+      return;
+    }
+    try {
+      if (selectedReviewFile) {
+        const fileText = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => reject(new Error("The selected file could not be read."));
+          reader.readAsText(selectedReviewFile);
+        });
+        if (fileText.length > window.SecurityReview.MAX_INPUT_CHARS) {
+          throw new Error("This file exceeds the 200,000-character review limit.");
+        }
+        sourceInput.value = fileText;
+      }
+      runReview(activePermissions);
+    } catch (error) {
+      reviewMessage.textContent = error && error.message ? error.message : "The selected file could not be read.";
+      reviewMessage.className = "review-message error-text";
+    }
+  }
 
   async function requestJson(url, options = {}, timeoutMs = 10000) {
     const controller = new AbortController();
@@ -68,6 +167,160 @@
     loginView.classList.add("hidden");
     workspace.classList.remove("hidden");
     sourceInput.focus();
+    checkAIStatus();
+  }
+
+  async function checkAIStatus() {
+    try {
+      const { response, data } = await requestJson("/api/assistant/status", {
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      }, 8000);
+      aiProviderConfigured = Boolean(response.ok && data && data.configured);
+    } catch {
+      aiProviderConfigured = false;
+    }
+    const status = $("ai-provider-status");
+    status.textContent = aiProviderConfigured ? "AI provider ready" : "AI setup required";
+    status.classList.toggle("ai-ready", aiProviderConfigured);
+  }
+
+  function appendAIMessage(role, content) {
+    const item = document.createElement("div");
+    item.className = "ai-message " + (role === "user" ? "user-message" : "assistant-message");
+    const label = document.createElement("strong");
+    label.textContent = role === "user" ? "You" : "ShieldDesk";
+    const body = document.createElement("p");
+    body.textContent = content;
+    item.append(label, body);
+    $("ai-chat-transcript").appendChild(item);
+    $("ai-chat-transcript").scrollTop = $("ai-chat-transcript").scrollHeight;
+  }
+
+  function openAITaskPermission() {
+    const defaults = loadPermissionDefaults();
+    if (defaults.autopilot) {
+      activePermissions = { ...defaults };
+      startAITask(activePermissions);
+      return;
+    }
+    pendingTaskAction = "ai";
+    $("ai-task-permissions").classList.remove("hidden");
+    $("task-read-source").checked = defaults.readSource;
+    $("task-local-analysis").checked = defaults.localAnalysis;
+    $("task-report").checked = defaults.report;
+    $("task-ai-chat").checked = defaults.aiChat;
+    $("task-ai-context").checked = defaults.aiContext;
+    $("task-permission-panel").classList.remove("hidden");
+    $("task-permission-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function startAITask(permissions) {
+    if (!permissions.aiChat) {
+      pendingAIMessage = "";
+      if (permissions.readSource && permissions.localAnalysis) {
+        $("ai-chat-message").textContent = "AI permission was declined. Continuing with the permitted local defensive review instead.";
+        $("ai-chat-message").className = "review-message";
+        executePermittedReview();
+      } else {
+        $("ai-chat-message").textContent = "AI permission was declined. No message was sent. Local review was not run because its required permissions were not granted.";
+        $("ai-chat-message").className = "review-message error-text";
+      }
+      return;
+    }
+    aiTaskActive = true;
+    aiSourcePermission = permissions.aiContext === true;
+    $("ai-include-source").checked = false;
+    $("ai-include-source").disabled = false;
+    $("ai-chat-message").textContent = "AI permission granted for this task. Messages are sent only when you press Send.";
+    $("ai-chat-message").className = "review-message success";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
+  }
+
+  async function currentSourceForAI() {
+    if (selectedReviewFile) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => reject(new Error("The selected file could not be read."));
+        reader.readAsText(selectedReviewFile);
+      });
+    }
+    return sourceInput.value;
+  }
+
+  async function sendAIMessage() {
+    const input = $("ai-chat-input");
+    const message = input.value.trim();
+    if (!message || message.length > 2000) return;
+    if (!aiProviderConfigured) {
+      $("ai-chat-message").textContent = "AI is not configured. The site owner must add AI_PROVIDER_API_KEY and AI_PROVIDER_MODEL to the server environment.";
+      $("ai-chat-message").className = "review-message error-text";
+      return;
+    }
+    if (!aiTaskActive) {
+      pendingAIMessage = message;
+      openAITaskPermission();
+      return;
+    }
+    if ($("ai-include-source").checked && !aiSourcePermission) {
+      pendingAIMessage = message;
+      $("ai-source-access-request").classList.remove("hidden");
+      $("ai-source-access-request").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+
+    let sourceContext = "";
+    if ($("ai-include-source").checked) {
+      try {
+        sourceContext = await currentSourceForAI();
+      } catch (error) {
+        $("ai-chat-message").textContent = error.message || "Could not read the selected material.";
+        $("ai-chat-message").className = "review-message error-text";
+        return;
+      }
+      if (sourceContext.length > 4000) {
+        $("ai-chat-message").textContent = "The current review text is longer than 4,000 characters. Shorten it before attaching it to an AI request.";
+        $("ai-chat-message").className = "review-message error-text";
+        return;
+      }
+    }
+
+    input.value = "";
+    $("ai-send").disabled = true;
+    $("ai-chat-message").textContent = "Waiting for the configured AI provider…";
+    $("ai-chat-message").className = "review-message";
+    appendAIMessage("user", message);
+    aiConversation.push({ role: "user", content: message });
+    aiConversation = aiConversation.slice(-3);
+    try {
+      const { response, data } = await requestJson("/api/assistant/chat", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ messages: aiConversation, sourceContext })
+      }, 40000);
+      if (!response.ok || !data || !data.ok || typeof data.answer !== "string") {
+        throw new Error(data && data.error ? data.error : "The AI request could not be completed.");
+      }
+      aiConversation.push({ role: "assistant", content: data.answer });
+      aiConversation = aiConversation.slice(-3);
+      appendAIMessage("assistant", data.answer);
+      $("ai-chat-message").textContent = "Reply received. Conversation remains in this page's memory only.";
+      $("ai-chat-message").className = "review-message success";
+    } catch (error) {
+      $("ai-chat-message").textContent = error && error.name === "AbortError"
+        ? "The AI request timed out. You can retry."
+        : error && error.message ? error.message : "The AI request failed.";
+      $("ai-chat-message").className = "review-message error-text";
+    } finally {
+      $("ai-send").disabled = false;
+    }
   }
 
   async function checkSession() {
@@ -152,6 +405,15 @@
     } finally {
       sourceInput.value = "";
       reviewFile.value = "";
+      selectedReviewFile = null;
+      aiTaskActive = false;
+      aiConversation = [];
+      aiSourcePermission = false;
+      pendingAIMessage = "";
+      $("ai-chat-transcript").replaceChildren();
+      $("ai-include-source").checked = false;
+      $("ai-include-source").disabled = true;
+      $("ai-source-access-request").classList.add("hidden");
       $("file-name").textContent = "No file selected";
       reviewMessage.textContent = "";
       reviewMessage.className = "review-message";
@@ -224,15 +486,17 @@
     reviewResults.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function runReview() {
+  function runReview(permissions = { readSource: true, localAnalysis: true, report: true }) {
     reviewMessage.textContent = "";
     clearResults();
     try {
       if (!window.SecurityReview) throw new Error("The local review engine did not load. Refresh the page and try again.");
       lastReport = window.SecurityReview.analyze(sourceInput.value);
-      lastMarkdown = window.SecurityReview.toMarkdown(lastReport);
+      lastMarkdown = permissions.report ? window.SecurityReview.toMarkdown(lastReport) : "";
       renderReport(lastReport);
-      reviewMessage.textContent = "Review completed locally. The source text was not uploaded or saved.";
+      $("copy-report").disabled = !permissions.report;
+      $("download-report").disabled = !permissions.report;
+      reviewMessage.textContent = permissions.report ? "Review completed locally. The source text was not uploaded or saved." : "Review completed locally. Report export was not permitted, so export controls remain disabled.";
       reviewMessage.className = "review-message success";
     } catch (error) {
       lastReport = null;
@@ -242,11 +506,165 @@
     }
   }
 
-  $("analyze-review").addEventListener("click", runReview);
+  $("analyze-review").addEventListener("click", openTaskPermissionReview);
+
+  $("permission-settings-toggle").addEventListener("click", () => {
+    const panel = $("permission-settings");
+    const visible = panel.classList.contains("hidden");
+    setPermissionSettingsVisible(visible);
+  });
+
+  $("permission-settings-close").addEventListener("click", () => setPermissionSettingsVisible(false));
+
+  $("permission-settings-save").addEventListener("click", () => {
+    const settings = readSettingsControls();
+    try {
+      localStorage.setItem(permissionDefaultsKey, JSON.stringify(settings));
+      $("permission-settings-status").textContent = "Permission defaults saved on this device. They do not grant access outside a task.";
+      $("permission-settings-status").className = "review-message success";
+    } catch {
+      $("permission-settings-status").textContent = "Could not save defaults in this browser. The current task checklist will still work.";
+      $("permission-settings-status").className = "review-message error-text";
+    }
+  });
+
+  $("task-permission-cancel").addEventListener("click", () => {
+    pendingAIMessage = "";
+    $("task-permission-panel").classList.add("hidden");
+    $("ai-task-permissions").classList.add("hidden");
+    reviewMessage.textContent = "Task cancelled before processing.";
+    reviewMessage.className = "review-message";
+  });
+
+  $("task-permission-continue").addEventListener("click", () => {
+    activePermissions = {
+      readSource: $("task-read-source").checked,
+      localAnalysis: $("task-local-analysis").checked,
+      report: $("task-report").checked,
+      aiChat: $("task-ai-chat").checked,
+      aiContext: $("task-ai-context").checked,
+      autopilot: false
+    };
+    if (pendingTaskAction === "ai") startAITask(activePermissions);
+    else executePermittedReview();
+  });
+
+  $("ai-send").addEventListener("click", sendAIMessage);
+  $("ai-chat-input").addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      sendAIMessage();
+    }
+  });
+
+  $("ai-new-task").addEventListener("click", () => {
+    aiTaskActive = false;
+    aiConversation = [];
+    aiSourcePermission = false;
+    pendingAIMessage = "";
+    $("ai-chat-input").value = "";
+    $("ai-include-source").checked = false;
+    $("ai-include-source").disabled = true;
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-chat-transcript").replaceChildren();
+    appendAIMessage("assistant", "New task started. Choose permissions when you send your first message. I can help with defensive code, configuration, and remediation.");
+    $("ai-chat-message").textContent = "Previous conversation cleared from this page.";
+    $("ai-chat-message").className = "review-message";
+  });
+
+  $("ai-include-source").addEventListener("change", () => {
+    if ($("ai-include-source").checked && !aiSourcePermission) {
+      $("ai-include-source").checked = false;
+      $("ai-source-access-request").classList.remove("hidden");
+    }
+  });
+
+  $("ai-source-allow").addEventListener("click", () => {
+    aiSourcePermission = true;
+    $("ai-include-source").checked = true;
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-chat-message").textContent = "Additional permission granted for this task. The review text will be included only when the attachment checkbox is selected.";
+    $("ai-chat-message").className = "review-message success";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
+  });
+
+  $("ai-source-deny").addEventListener("click", () => {
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-include-source").checked = false;
+    $("ai-chat-message").textContent = "Source sharing declined. You can continue the conversation without attaching review text.";
+    $("ai-chat-message").className = "review-message";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
+  });
+
+  $("ai-send").addEventListener("click", sendAIMessage);
+  $("ai-chat-input").addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      sendAIMessage();
+    }
+  });
+
+  $("ai-new-task").addEventListener("click", () => {
+    aiTaskActive = false;
+    aiConversation = [];
+    aiSourcePermission = false;
+    pendingAIMessage = "";
+    $("ai-chat-input").value = "";
+    $("ai-include-source").checked = false;
+    $("ai-include-source").disabled = true;
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-chat-transcript").replaceChildren();
+    appendAIMessage("assistant", "New task started. Choose permissions when you send your first message. I can help with defensive code, configuration, and remediation.");
+    $("ai-chat-message").textContent = "Previous conversation cleared from this page.";
+    $("ai-chat-message").className = "review-message";
+  });
+
+  $("ai-include-source").addEventListener("change", () => {
+    if ($("ai-include-source").checked && !aiSourcePermission) {
+      $("ai-include-source").checked = false;
+      $("ai-source-access-request").classList.remove("hidden");
+    }
+  });
+
+  $("ai-source-allow").addEventListener("click", () => {
+    aiSourcePermission = true;
+    $("ai-include-source").checked = true;
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-chat-message").textContent = "Additional permission granted for this task. The review text will be included only when the attachment checkbox is selected.";
+    $("ai-chat-message").className = "review-message success";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
+  });
+
+  $("ai-source-deny").addEventListener("click", () => {
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-include-source").checked = false;
+    $("ai-chat-message").textContent = "Source sharing declined. You can continue the conversation without attaching review text.";
+    $("ai-chat-message").className = "review-message";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
+  });
+
+  applySettingsControls(loadPermissionDefaults());
 
   $("clear-review").addEventListener("click", () => {
     sourceInput.value = "";
     reviewFile.value = "";
+    selectedReviewFile = null;
     $("file-name").textContent = "No file selected";
     reviewMessage.textContent = "";
     reviewMessage.className = "review-message";
@@ -266,39 +684,31 @@
   sourceInput.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      runReview();
+      openTaskPermissionReview();
     }
   });
 
   reviewFile.addEventListener("change", () => {
     const file = reviewFile.files && reviewFile.files[0];
-    if (!file) return;
+    if (!file) {
+      selectedReviewFile = null;
+      $("file-name").textContent = "No file selected";
+      return;
+    }
     if (file.size > 250000) {
       reviewMessage.textContent = "Choose a text file smaller than 250 KB.";
       reviewMessage.className = "review-message error-text";
       reviewFile.value = "";
+      selectedReviewFile = null;
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = typeof reader.result === "string" ? reader.result : "";
-      if (text.length > window.SecurityReview.MAX_INPUT_CHARS) {
-        reviewMessage.textContent = "This file exceeds the 200,000-character review limit.";
-        reviewMessage.className = "review-message error-text";
-        return;
-      }
-      sourceInput.value = text;
-      $("file-name").textContent = file.name;
-      updateInputCount();
-      reviewMessage.textContent = "File read in this browser only. Select Run local review when ready.";
-      reviewMessage.className = "review-message";
-    };
-    reader.onerror = () => {
-      reviewMessage.textContent = "The selected file could not be read.";
-      reviewMessage.className = "review-message error-text";
-    };
-    reader.readAsText(file);
+    selectedReviewFile = file;
+    sourceInput.value = "";
+    $("file-name").textContent = file.name;
+    updateInputCount();
+    reviewMessage.textContent = "File selected. Its contents will only be read after you grant the task permission.";
+    reviewMessage.className = "review-message";
   });
 
   $("copy-report").addEventListener("click", async () => {
