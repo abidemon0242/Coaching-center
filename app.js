@@ -82,6 +82,10 @@
       });
     } finally {
       sourceInput.value = "";
+      reviewFile.value = "";
+      $("file-name").textContent = "No file selected";
+      reviewMessage.textContent = "";
+      reviewMessage.className = "review-message";
       lastReport = null;
       lastMarkdown = "";
       clearResults();
@@ -249,7 +253,7 @@
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
   checkSession();
