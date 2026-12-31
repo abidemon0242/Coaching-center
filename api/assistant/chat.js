@@ -14,7 +14,7 @@ const SYSTEM_PROMPT = [
 ].join(" ");
 
 function validMessages(value) {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 10) return false;
+  if (!Array.isArray(value) || value.length < 1 || value.length > 3) return false;
   return value.every((item) =>
     item &&
     typeof item === "object" &&
@@ -55,13 +55,13 @@ module.exports = async function handler(req, res) {
 
   let input;
   try {
-    input = await body(req);
+    input = await body(req, 48 * 1024);
   } catch {
     return json(res, 400, { ok: false, error: "Invalid or oversized request." });
   }
 
   if (!input || !validMessages(input.messages)) {
-    return json(res, 400, { ok: false, error: "Provide between 1 and 10 valid chat messages, each no longer than 2,000 characters." });
+    return json(res, 400, { ok: false, error: "Provide between 1 and 3 valid chat messages, each no longer than 2,000 characters." });
   }
 
   const sourceContext = typeof input.sourceContext === "string" ? input.sourceContext : "";
