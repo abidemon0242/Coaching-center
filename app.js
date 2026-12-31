@@ -21,9 +21,15 @@
   let lastReport = null;
   let lastMarkdown = "";
   const permissionDefaultsKey = "shielddesk.permission-defaults.v1";
-  const defaultPermissions = { readSource: true, localAnalysis: true, report: true, autopilot: false };
+  const defaultPermissions = { readSource: true, localAnalysis: true, report: true, aiChat: false, aiContext: false, autopilot: false };
   let activePermissions = { ...defaultPermissions };
   let selectedReviewFile = null;
+  let pendingTaskAction = "review";
+  let pendingAIMessage = "";
+  let aiTaskActive = false;
+  let aiConversation = [];
+  let aiSourcePermission = false;
+  let aiProviderConfigured = false;
 
   function loadPermissionDefaults() {
     try {
@@ -362,6 +368,61 @@
       autopilot: false
     };
     executePermittedReview();
+  });
+
+  $("ai-send").addEventListener("click", sendAIMessage);
+  $("ai-chat-input").addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      sendAIMessage();
+    }
+  });
+
+  $("ai-new-task").addEventListener("click", () => {
+    aiTaskActive = false;
+    aiConversation = [];
+    aiSourcePermission = false;
+    pendingAIMessage = "";
+    $("ai-chat-input").value = "";
+    $("ai-include-source").checked = false;
+    $("ai-include-source").disabled = true;
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-chat-transcript").replaceChildren();
+    appendAIMessage("assistant", "New task started. Choose permissions when you send your first message. I can help with defensive code, configuration, and remediation.");
+    $("ai-chat-message").textContent = "Previous conversation cleared from this page.";
+    $("ai-chat-message").className = "review-message";
+  });
+
+  $("ai-include-source").addEventListener("change", () => {
+    if ($("ai-include-source").checked && !aiSourcePermission) {
+      $("ai-include-source").checked = false;
+      $("ai-source-access-request").classList.remove("hidden");
+    }
+  });
+
+  $("ai-source-allow").addEventListener("click", () => {
+    aiSourcePermission = true;
+    $("ai-include-source").checked = true;
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-chat-message").textContent = "Additional permission granted for this task. The review text will be included only when the attachment checkbox is selected.";
+    $("ai-chat-message").className = "review-message success";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
+  });
+
+  $("ai-source-deny").addEventListener("click", () => {
+    $("ai-source-access-request").classList.add("hidden");
+    $("ai-include-source").checked = false;
+    $("ai-chat-message").textContent = "Source sharing declined. You can continue the conversation without attaching review text.";
+    $("ai-chat-message").className = "review-message";
+    if (pendingAIMessage) {
+      $("ai-chat-input").value = pendingAIMessage;
+      pendingAIMessage = "";
+      sendAIMessage();
+    }
   });
 
   applySettingsControls(loadPermissionDefaults());
