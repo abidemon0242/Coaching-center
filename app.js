@@ -23,6 +23,7 @@
   const permissionDefaultsKey = "shielddesk.permission-defaults.v1";
   const defaultPermissions = { readSource: true, localAnalysis: true, report: true, autopilot: false };
   let activePermissions = { ...defaultPermissions };
+  let selectedReviewFile = null;
 
   function loadPermissionDefaults() {
     try {
@@ -73,7 +74,7 @@
     $("task-permission-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function executePermittedReview() {
+  async function executePermittedReview() {
     $("task-permission-panel").classList.add("hidden");
     if (!activePermissions.readSource || !activePermissions.localAnalysis) {
       lastReport = null;
@@ -83,7 +84,24 @@
       reviewMessage.className = "review-message error-text";
       return;
     }
-    runReview(activePermissions);
+    try {
+      if (selectedReviewFile) {
+        const fileText = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => reject(new Error("The selected file could not be read."));
+          reader.readAsText(selectedReviewFile);
+        });
+        if (fileText.length > window.SecurityReview.MAX_INPUT_CHARS) {
+          throw new Error("This file exceeds the 200,000-character review limit.");
+        }
+        sourceInput.value = fileText;
+      }
+      runReview(activePermissions);
+    } catch (error) {
+      reviewMessage.textContent = error && error.message ? error.message : "The selected file could not be read.";
+      reviewMessage.className = "review-message error-text";
+    }
   }
 
   async function requestJson(url, options = {}, timeoutMs = 10000) {
@@ -217,6 +235,7 @@
     } finally {
       sourceInput.value = "";
       reviewFile.value = "";
+      selectedReviewFile = null;
       $("file-name").textContent = "No file selected";
       reviewMessage.textContent = "";
       reviewMessage.className = "review-message";
@@ -350,6 +369,7 @@
   $("clear-review").addEventListener("click", () => {
     sourceInput.value = "";
     reviewFile.value = "";
+    selectedReviewFile = null;
     $("file-name").textContent = "No file selected";
     reviewMessage.textContent = "";
     reviewMessage.className = "review-message";
@@ -375,33 +395,25 @@
 
   reviewFile.addEventListener("change", () => {
     const file = reviewFile.files && reviewFile.files[0];
-    if (!file) return;
+    if (!file) {
+      selectedReviewFile = null;
+      $("file-name").textContent = "No file selected";
+      return;
+    }
     if (file.size > 250000) {
       reviewMessage.textContent = "Choose a text file smaller than 250 KB.";
       reviewMessage.className = "review-message error-text";
       reviewFile.value = "";
+      selectedReviewFile = null;
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = typeof reader.result === "string" ? reader.result : "";
-      if (text.length > window.SecurityReview.MAX_INPUT_CHARS) {
-        reviewMessage.textContent = "This file exceeds the 200,000-character review limit.";
-        reviewMessage.className = "review-message error-text";
-        return;
-      }
-      sourceInput.value = text;
-      $("file-name").textContent = file.name;
-      updateInputCount();
-      reviewMessage.textContent = "File read in this browser only. Select Run local review when ready.";
-      reviewMessage.className = "review-message";
-    };
-    reader.onerror = () => {
-      reviewMessage.textContent = "The selected file could not be read.";
-      reviewMessage.className = "review-message error-text";
-    };
-    reader.readAsText(file);
+    selectedReviewFile = file;
+    sourceInput.value = "";
+    $("file-name").textContent = file.name;
+    updateInputCount();
+    reviewMessage.textContent = "File selected. Its contents will only be read after you grant the task permission.";
+    reviewMessage.className = "review-message";
   });
 
   $("copy-report").addEventListener("click", async () => {
