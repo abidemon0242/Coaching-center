@@ -83,3 +83,5 @@
   .action-buttons button{flex:1}
   .results-actions button{flex:1}
 }
+
+.sidebar a.nav-item{text-decoration:none}
