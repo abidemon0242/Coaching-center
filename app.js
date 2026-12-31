@@ -369,7 +369,7 @@
   sourceInput.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      runReview();
+      openTaskPermissionReview();
     }
   });
 
