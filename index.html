@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#090d17">
-  <meta name="description" content="Private browser workspace for Decepticon security intake.">
-  <title>Decepticon — Private Workspace</title>
+  <meta name="description" content="Private, local-only defensive security review workspace.">
+  <title>Decepticon — Defensive Review Workspace</title>
   <link rel="stylesheet" href="/styles.css">
+  <script src="/lib/review.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -17,12 +18,12 @@
         <div class="brand-mark" aria-hidden="true">D</div>
         <div>
           <div class="brand-name">DECEPTICON</div>
-          <div class="brand-caption">PRIVATE WORKSPACE</div>
+          <div class="brand-caption">PRIVATE DEFENSIVE WORKSPACE</div>
         </div>
       </div>
       <div class="eyebrow"><span class="status-dot"></span> PRIVATE ACCESS</div>
-      <h1 id="login-title">Your security workspace.</h1>
-      <p class="muted">Sign in to open your private Decepticon chat. Your access password is checked by the server and is never stored in the browser.</p>
+      <h1 id="login-title">Review securely.<br>Remediate deliberately.</h1>
+      <p class="muted">Sign in to use the local defensive review tools. Supplied text is analyzed in this browser and is not uploaded or saved as chat history.</p>
       <form id="login-form">
         <label for="login-password">Access password</label>
         <div class="password-wrap">
@@ -34,9 +35,9 @@
         </button>
         <p id="login-error" class="form-error" role="alert"></p>
       </form>
-      <div class="login-foot"><span class="lock-symbol" aria-hidden="true">▣</span> Encrypted session cookie · Private sign-in</div>
+      <div class="login-foot"><span class="lock-symbol" aria-hidden="true">▣</span> HttpOnly session cookie · Private sign-in</div>
     </section>
-    <div class="login-aside">DECEPTICON / PERSONAL SECURITY CONSOLE</div>
+    <div class="login-aside">DEFENSIVE REVIEW / LOCAL ANALYSIS ONLY</div>
   </main>
 
   <main id="workspace" class="workspace hidden">
@@ -46,24 +47,31 @@
           <div class="brand-mark" aria-hidden="true">D</div>
           <div>
             <div class="brand-name">DECEPTICON</div>
-            <div class="brand-caption">PERSONAL CONSOLE</div>
+            <div class="brand-caption">SAFE REVIEW MODE</div>
           </div>
         </div>
-        <button id="new-chat" class="new-chat-button" type="button"><span aria-hidden="true">＋</span> New conversation</button>
       </div>
 
       <div class="sidebar-section">
         <div class="section-label">WORKSPACE</div>
-        <div class="nav-item active"><span class="nav-icon" aria-hidden="true">◈</span><span>Decepticon chat</span><span class="nav-indicator"></span></div>
-        <div class="nav-item muted-nav"><span class="nav-icon" aria-hidden="true">⌁</span><span>Security reports</span><span class="coming-soon">NOT CONNECTED</span></div>
+        <div class="nav-item active"><span class="nav-icon" aria-hidden="true">◈</span><span>Local review</span><span class="nav-indicator"></span></div>
+        <a class="nav-item muted-nav" href="#coverage"><span class="nav-icon" aria-hidden="true">✓</span><span>Review coverage</span></a>
       </div>
 
-      <div class="sidebar-note">
-        <div class="note-icon" aria-hidden="true">i</div>
+      <div class="sidebar-note safe-note">
+        <div class="note-icon" aria-hidden="true">✓</div>
         <div>
-          <strong>Intake mode</strong>
-          <p>This chat is connected to Decepticon's no-execution intake assistant. It cannot run scans or commands.</p>
+          <strong>Local-only mode</strong>
+          <p>Review checks run in this browser. No remote target connections, scan jobs, exploit actions, or shell commands are available.</p>
         </div>
+      </div>
+
+      <div class="sidebar-checklist">
+        <div class="section-label">BUILT-IN GUARDRAILS</div>
+        <div><span>✓</span> No target scanning</div>
+        <div><span>✓</span> No code execution</div>
+        <div><span>✓</span> No secret upload</div>
+        <div><span>✓</span> No persistent review storage</div>
       </div>
 
       <div class="sidebar-bottom">
@@ -82,49 +90,82 @@
           <div class="brand-mark small-mark" aria-hidden="true">D</div>
           <span>DECEPTICON</span>
         </div>
-        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-sep">/</span><strong>Chat</strong></div>
+        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-sep">/</span><strong>Local review</strong></div>
         <div class="topbar-right">
-          <div id="connection-pill" class="connection-pill state-checking"><span class="status-dot"></span><span id="connection-label">Checking server</span></div>
-          <button id="refresh-status" class="icon-button refresh-button" type="button" aria-label="Refresh connection status" title="Refresh status">⟳</button>
+          <div class="connection-pill state-connected"><span class="status-dot"></span><span>Local review ready</span></div>
         </div>
       </header>
 
-      <div class="chat-scroll" id="chat-scroll">
-        <div class="chat-inner">
-          <section class="welcome-block" id="welcome-block">
+      <div class="chat-scroll" id="review-scroll">
+        <div class="chat-inner review-inner">
+          <section class="welcome-block review-welcome">
             <div class="welcome-icon" aria-hidden="true"><span>◈</span><i></i></div>
-            <div class="eyebrow">PRIVATE SECURITY WORKSPACE</div>
-            <h1>Think clearly.<br><span>Secure deliberately.</span></h1>
-            <p class="welcome-copy">A direct conversation with Decepticon's intake assistant, through your own private web workspace.</p>
-            <div class="welcome-tags"><span>DECEPTICON ENGINE</span><span>SERVER-SIDE CONNECTION</span><span>PRIVATE SESSION</span></div>
+            <div class="eyebrow">DEFENSIVE SECURITY WORKSPACE</div>
+            <h1>Inspect the material.<br><span>Understand the risk.</span></h1>
+            <p class="welcome-copy">Review code, configuration, or logs that you own or are authorized to handle. Analysis is pattern-based and stays in this browser.</p>
+            <div class="welcome-tags"><span>LOCAL ANALYSIS</span><span>REMEDIATION GUIDANCE</span><span>NO EXECUTION</span></div>
           </section>
 
-          <section id="setup-notice" class="setup-notice hidden" aria-live="polite">
-            <div class="setup-header"><span class="setup-symbol">!</span><div><strong id="setup-title">Decepticon server not connected</strong><span id="setup-state">Connection required</span></div></div>
-            <p id="setup-message">The website is ready. Connect a running Decepticon server to begin chatting.</p>
-            <div class="setup-instructions">
-              <div class="setup-step"><span>01</span><div><strong>Run Decepticon</strong><p>Provision the official Decepticon stack on a computer or server with Docker Compose and a configured model provider.</p></div></div>
-              <div class="setup-step"><span>02</span><div><strong>Set server environment</strong><p>Use an HTTPS endpoint and the Decepticon Quantum server token. The server must advertise <code>decepticon_intake</code>.</p></div></div>
-              <div class="setup-step"><span>03</span><div><strong>Connect privately</strong><p>Add <code>DECEPTICON_SERVER_URL</code> and <code>DECEPTICON_SERVER_TOKEN</code> as server-side Vercel environment variables. Never add the token to website code.</p></div></div>
+          <section class="review-card" aria-labelledby="review-title">
+            <div class="review-card-heading">
+              <div>
+                <div class="section-label">STATIC DEFENSIVE CHECKS</div>
+                <h2 id="review-title">Review code or configuration</h2>
+                <p>Paste text or choose a small text file. The source material is not sent to a server.</p>
+              </div>
+              <div class="local-chip"><span></span> BROWSER ONLY</div>
             </div>
-            <a class="text-link" href="https://github.com/BitterSecurity/Decepticon" target="_blank" rel="noopener noreferrer">Official Decepticon repository ↗</a>
+
+            <div class="file-row">
+              <label class="file-button" for="review-file"><span aria-hidden="true">＋</span> Choose a text file</label>
+              <input id="review-file" type="file" accept=".txt,.log,.json,.yaml,.yml,.toml,.ini,.conf,.env,.js,.jsx,.ts,.tsx,.py,.html,.css,.php,.go,.rs,.java,.kt,.sh,.sql,text/plain,application/json">
+              <span id="file-name" class="file-name">No file selected</span>
+            </div>
+
+            <label class="sr-only" for="source-input">Code, configuration, or log text</label>
+            <textarea id="source-input" class="review-input" maxlength="200000" spellcheck="false" placeholder="Paste code, configuration, or logs here. Remove unrelated personal information before reviewing."></textarea>
+
+            <div class="review-actions">
+              <div class="input-meta"><span id="input-count">0 / 200,000 characters</span><span>Nothing is stored after you leave this page.</span></div>
+              <div class="action-buttons">
+                <button id="clear-review" class="secondary-button" type="button">Clear</button>
+                <button id="analyze-review" class="primary-button analyze-button" type="button">Run local review <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+            <p id="review-message" class="review-message" role="status" aria-live="polite"></p>
           </section>
 
-          <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
-          <div id="stream-status" class="stream-status hidden" aria-live="polite"><span class="typing-dots"><i></i><i></i><i></i></span><span>Decepticon is responding</span></div>
+          <section id="review-results" class="results-section hidden" aria-live="polite" aria-labelledby="results-title">
+            <div class="results-heading">
+              <div>
+                <div class="section-label">REVIEW OUTPUT</div>
+                <h2 id="results-title">Findings</h2>
+                <p id="results-summary"></p>
+              </div>
+              <div class="results-actions">
+                <button id="copy-report" class="secondary-button" type="button" disabled>Copy report</button>
+                <button id="download-report" class="secondary-button" type="button" disabled>Download .md</button>
+              </div>
+            </div>
+            <div id="finding-list" class="finding-list"></div>
+            <div class="review-caveat">Pattern-based review only. Results can contain false positives or miss issues. No finding does not mean the material is secure. This is not a complete audit.</div>
+          </section>
+
+          <section id="coverage" class="guide-card">
+            <div class="section-label">DEFENSIVE REVIEW COVERAGE</div>
+            <div class="guide-grid">
+              <article><span>01</span><strong>Secret exposure</strong><p>Look for common key, token, and private-key patterns. Values are never displayed in the results.</p></article>
+              <article><span>02</span><strong>Transport and sessions</strong><p>Check selected HTTPS, TLS verification, cookie, and CORS configuration patterns.</p></article>
+              <article><span>03</span><strong>Input handling</strong><p>Flag selected risky code patterns and explain safer implementation approaches.</p></article>
+              <article><span>04</span><strong>Remediation report</strong><p>Export findings with line numbers and recommended fixes, without including the source text.</p></article>
+            </div>
+          </section>
         </div>
       </div>
 
-      <footer class="composer-area">
-        <div class="mode-warning"><span aria-hidden="true">◉</span> INTAKE CHAT ONLY <span class="warning-divider">·</span> NO SCANNING OR COMMAND EXECUTION</div>
-        <form id="chat-form" class="composer">
-          <textarea id="message-input" rows="1" maxlength="8000" placeholder="Connect Decepticon to start a conversation…" aria-label="Message Decepticon" disabled></textarea>
-          <div class="composer-bottom">
-            <div class="composer-hint"><span>Enter</span> to send <span class="hint-divider">·</span> Shift + Enter for a new line <span class="char-count" id="char-count">0 / 8000</span></div>
-            <button id="send-button" class="send-button" type="submit" disabled><span>Send</span><span aria-hidden="true">↑</span></button>
-          </div>
-        </form>
-        <p class="footer-disclaimer">Use only with systems and data you own or are explicitly authorized to assess. This initial interface is limited to intake and planning conversation.</p>
+      <footer class="composer-area review-footer">
+        <div class="mode-warning"><span aria-hidden="true">◉</span> DEFENSIVE REVIEW ONLY <span class="warning-divider">·</span> NO ACTIVE TESTING</div>
+        <p class="footer-disclaimer">Only review material you own or are authorized to handle. Do not paste live credentials. Pattern matches are clues for human review, not proof of a vulnerability.</p>
       </footer>
     </section>
   </main>

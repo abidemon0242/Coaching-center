@@ -1,11 +1,12 @@
 {
-  "name": "decepticon-private-workspace",
-  "version": "1.0.0",
+  "name": "decepticon-defensive-review-workspace",
+  "version": "1.1.0",
   "private": true,
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "check": "node --check app.js && node --check lib/security.js && node --check api/chat.js && node --check api/status.js && node --check api/auth/login.js && node --check api/auth/session.js && node --check api/auth/logout.js"
+    "check": "node --check app.js && node --check lib/security.js && node --check lib/review.js && node --check api/auth/login.js && node --check api/auth/session.js && node --check api/auth/logout.js && node --test tests/review.test.js",
+    "test": "node --test tests/review.test.js"
   }
 }
